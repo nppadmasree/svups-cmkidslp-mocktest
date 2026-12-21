@@ -1,4 +1,4 @@
-import { complete } from "../answers.js";
+import { complete, score, rankOf, attendance } from "../answers.js";
 const subs = ["Malayalam", "EVS", "GK", "English", "Maths"];
 const check = (x, m = "Access denied") => {
   if (!x) throw Error(m);
@@ -64,10 +64,14 @@ export async function handle(req, db, allowSetup = false) {
     let u = users().find((x) => !x.removed && x.token === tok && x.until > now);
     const save = async (k, obj, guards = []) => {
       // Reject an in-flight paper or marking change if the teacher's access changed.
+      // Check per-attempt revisions at publication so a simultaneous restart or
+      // submission cannot slip past the timer and grading checks.
+      if (k.startsWith("a:")) obj.revision = crypto.randomUUID();
       if (u?.role === "Teacher" && (k.startsWith("p:") || k.startsWith("a:")))
         guards = [...guards, "u:" + u.id];
       const claimSlot =
         k.startsWith("p:") && !obj.archivedAt && (!all[k] || all[k].archivedAt);
+      const publishing = k.startsWith("p:") && a === "Published";
       let sql =
         "INSERT INTO records(k,v) SELECT ?,? WHERE " +
         [k, ...guards]
@@ -75,6 +79,9 @@ export async function handle(req, db, allowSetup = false) {
           .join(" AND ") +
         (claimSlot
           ? " AND NOT EXISTS (SELECT 1 FROM records WHERE k LIKE 'p:%' AND json_extract(v,'$.sid')=? AND json_extract(v,'$.subject')=? AND json_extract(v,'$.archivedAt') IS NULL)"
+          : "") +
+        (publishing
+          ? " AND (SELECT count(*) FROM records WHERE k GLOB ?)=? AND NOT EXISTS (SELECT 1 FROM records r JOIN json_each(?) j ON r.k=j.key WHERE json_extract(r.v,'$.revision') IS NOT j.value)"
           : "") +
         " ON CONFLICT(k) DO UPDATE SET v=excluded.v";
       let r = await db
@@ -84,6 +91,19 @@ export async function handle(req, db, allowSetup = false) {
           JSON.stringify(obj),
           ...[k, ...guards].flatMap((j) => [j, JSON.stringify(all[j]) ?? null]),
           ...(claimSlot ? [obj.sid, obj.subject] : []),
+          ...(publishing
+            ? (() => {
+                const prefix = "a:" + obj.uid + ":",
+                  entries = Object.entries(all)
+                    .filter(([k]) => k.startsWith(prefix))
+                    .map(([k, x]) => [k, x.revision ?? null]);
+                return [
+                  prefix + "*",
+                  entries.length,
+                  JSON.stringify(Object.fromEntries(entries)),
+                ];
+              })()
+            : []),
         )
         .run();
       check(r.meta.changes === 1, "Data changed. Refresh and try again.");
@@ -323,7 +343,7 @@ export async function handle(req, db, allowSetup = false) {
     };
     const finish = (x) => {
       const paper = effective(all["p:" + x.paper]);
-      if (x.sent || !paper) return x;
+      if (x.sent || x.absent || x.restart || !paper) return x;
       const stop = x.until || paper.closedAt || paper.closes || Infinity;
       if (stop > now) return x;
       if (!complete(x.answers, paper.q.length) && !x.m)
@@ -360,7 +380,8 @@ export async function handle(req, db, allowSetup = false) {
     const plusTen = 600000;
     const attemptKey = (paper, id) => "a:" + paper.uid + ":" + id;
     const slotFor = (paper, id) =>
-      Object.hasOwn(paper.slots || {}, id) ? paper.slots[id] : null;
+      all[attemptKey(paper, id)]?.restart ??
+      (Object.hasOwn(paper.slots || {}, id) ? paper.slots[id] : null);
     const eligible = (paper) =>
       paper &&
       !paper.archivedAt &&
@@ -416,6 +437,66 @@ export async function handle(req, db, allowSetup = false) {
         closes: b.closes,
       });
     }
+    if (["offline", "absent", "restart"].includes(a)) {
+      check(
+        p?.roster?.includes(id) &&
+          p.q.length &&
+          teach(p.subject) &&
+          target?.role === "Student" &&
+          !target.removed,
+      );
+      const k = attemptKey(p, id),
+        prev = all[k],
+        x = prev && finish(prev);
+      const state = attendance(p, x, id, now);
+      check(
+        (prev?.changedAt ?? 0) === b.version &&
+          (prev?.started ?? 0) === b.started &&
+          b.status === p.status,
+        "Data changed. Refresh and try again.",
+      );
+      check(state !== "Submitted", "Online submissions are locked.");
+      const record = {
+        paper: p.uid,
+        id,
+        answers: prev?.answers || p.q.map(() => ""),
+        changedAt: now,
+        changedBy: u.id,
+      };
+      if (a === "restart") {
+        check(
+          p.status !== "Published" &&
+            !x?.offline &&
+            (prev?.started ||
+              prev?.restart ||
+              p.status === "Closed" ||
+              prev?.absent),
+        );
+        if (!b.immediate) checkTime();
+        const restart = b.immediate
+          ? { opens: now, closes: now + halfHour }
+          : { opens: b.opens, closes: b.closes };
+        await save(k, { ...record, restart, sent: 0 }, [pk, key]);
+      } else {
+        check(
+          ["Closed", "Published"].includes(p.status) && state !== "Writing",
+          "Close entry and wait for this timer to end.",
+        );
+        if (a === "offline") {
+          check(
+            Number.isInteger(b.points) &&
+              b.points >= 0 &&
+              b.points <= p.q.length,
+            "Invalid offline score.",
+          );
+          await save(
+            k,
+            { ...record, offline: true, offlineScore: b.points, sent: now },
+            [pk, key],
+          );
+        } else await save(k, { ...record, absent: true, sent: 0 }, [pk, key]);
+      }
+    }
     if (a === "individual" || a === "clearIndividual") {
       check(
         p &&
@@ -453,6 +534,8 @@ export async function handle(req, db, allowSetup = false) {
       );
       const k = attemptKey(p, requesting ? u.id : id),
         x = all[k];
+      if (a === "clock" && x?.restart)
+        return reply({ reset: true, done: true, now });
       check(x?.started);
       if (a === "clock")
         return reply({
@@ -570,12 +653,18 @@ export async function handle(req, db, allowSetup = false) {
           "Wait for active timers to finish.",
         );
         check(
-          !Object.entries(p.slots || {}).some(
-            ([id, w]) =>
-              w.closes > now &&
-              !all["u:" + id]?.removed &&
-              !all[attemptKey(p, id)],
-          ),
+          !attempts().some(
+            (x) =>
+              x.paper === p.uid &&
+              x.restart?.closes > now &&
+              !all["u:" + x.id]?.removed,
+          ) &&
+            !Object.entries(p.slots || {}).some(
+              ([id, w]) =>
+                w.closes > now &&
+                !all["u:" + id]?.removed &&
+                !all[attemptKey(p, id)],
+            ),
           "An individual start window is still pending.",
         );
       }
@@ -583,8 +672,9 @@ export async function handle(req, db, allowSetup = false) {
         check(
           list.every(
             (x) =>
-              x.m?.length === p.q.length &&
-              x.m.every((y) => typeof y === "boolean"),
+              x.offline ||
+              (x.m?.length === p.q.length &&
+                x.m.every((y) => typeof y === "boolean")),
           ),
           "Finish marking all submissions first.",
         );
@@ -609,19 +699,29 @@ export async function handle(req, db, allowSetup = false) {
         "This paper is closed.",
       );
       const k = "a:" + p.uid + ":" + u.id;
-      if (!all[k]?.started && !all[k]?.sent)
-        await save(
-          k,
-          {
-            paper: p.uid,
-            id: u.id,
-            answers: all[k]?.answers || p.q.map(() => ""),
-            started: now,
-            until: now + halfHour,
-            sent: 0,
-          },
-          [pk, own],
-        );
+      check(
+        !all[k]?.absent && !all[k]?.sent && !all[k]?.started,
+        "This paper is closed.",
+      );
+      await save(
+        k,
+        {
+          paper: p.uid,
+          id: u.id,
+          answers: all[k]?.answers || p.q.map(() => ""),
+          ...(all[k]?.restart
+            ? {
+                restarted: true,
+                changedAt: all[k].changedAt,
+                changedBy: all[k].changedBy,
+              }
+            : {}),
+          started: now,
+          until: now + halfHour,
+          sent: 0,
+        },
+        [pk, own],
+      );
     }
     if (a === "submit" || a === "draft") {
       check(
@@ -630,7 +730,10 @@ export async function handle(req, db, allowSetup = false) {
       );
       let k = "a:" + p.uid + ":" + u.id;
       check(
-        all[k]?.started && !finish(all[k]).sent && !finish(all[k]).incomplete,
+        all[k]?.started &&
+          (!all[k].restarted || b.started === all[k].started) &&
+          !finish(all[k]).sent &&
+          !finish(all[k]).incomplete,
         "Time is up or the test has already been submitted.",
       );
       check(
@@ -656,6 +759,7 @@ export async function handle(req, db, allowSetup = false) {
         x = all[k] && finish(all[k]);
       check(
         x?.sent &&
+          !x.offline &&
           teach(p.subject) &&
           ["Scheduled", "Open", "Closed"].includes(p.status),
       );
@@ -676,18 +780,23 @@ export async function handle(req, db, allowSetup = false) {
         if (!student) return { ...x, canEdit: editable(all["p:" + x.uid]) };
         const ownAttempt = all[attemptKey(x, u.id)],
           window = slotFor(x, u.id);
-        if ((window?.opens ?? x.opens) > now) return null;
+        if (!ownAttempt && (window?.opens ?? x.opens) > now) return null;
         const status =
           x.status === "Published"
             ? "Published"
-            : inProgress(ownAttempt) || isOpen(x, u.id)
-              ? "Open"
-              : "Closed";
+            : ownAttempt?.restart?.opens > now
+              ? "Scheduled"
+              : ownAttempt?.absent || ownAttempt?.offline
+                ? "Closed"
+                : inProgress(ownAttempt) || isOpen(x, u.id)
+                  ? "Open"
+                  : "Closed";
         return {
           uid: x.uid,
           sid: x.sid,
           subject: x.subject,
           status,
+          restart: !!ownAttempt?.restart,
           opens: window?.opens ?? x.opens,
           closes: window?.closes ?? x.closes,
           published: x.published,
@@ -701,17 +810,25 @@ export async function handle(req, db, allowSetup = false) {
     const visible = student
       ? rows
           .filter((x) => x.id === u.id)
-          .map((x) => ({
+          .map(({ changedBy, revision, offlineScore, ...x }) => ({
             ...x,
+            ...(x.offline || x.absent || x.restart ? { answers: [] } : {}),
+            offlineScore:
+              all["p:" + x.paper].status === "Published"
+                ? offlineScore
+                : undefined,
             m: all["p:" + x.paper].status === "Published" ? x.m : null,
           }))
       : rows;
     if (student)
       for (const y of papers.filter((x) => x.status === "Published")) {
         const group = rows.filter((x) => x.sent && x.paper === y.uid);
+        y.rank = rankOf(
+          group,
+          group.find((x) => x.id === u.id),
+        );
         y.avg = group.length
-          ? group.reduce((s, x) => s + x.m.filter(Boolean).length, 0) /
-            group.length
+          ? group.reduce((s, x) => s + score(x), 0) / group.length
           : null;
       }
     return reply({
@@ -748,7 +865,8 @@ export async function handle(req, db, allowSetup = false) {
             q:
               y.status !== "Published" &&
               !all["a:" + y.uid + ":" + u.id]?.started &&
-              !all["a:" + y.uid + ":" + u.id]?.sent
+              (!all["a:" + y.uid + ":" + u.id]?.sent ||
+                all["a:" + y.uid + ":" + u.id]?.offline)
                 ? []
                 : y.q,
           }))

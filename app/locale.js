@@ -3,6 +3,32 @@ export const Locale = createContext((x) => x);
 export const useT = () => useContext(Locale);
 const words = Object.fromEntries(
   `Student|വിദ്യാർഥി
+Writing|എഴുതുന്നു
+Not yet started|ആരംഭിച്ചിട്ടില്ല
+Attended online|ഓൺലൈനായി എഴുതി
+Attended offline|ഓഫ്‌ലൈനായി എഴുതി
+No submission|ഉത്തരം സമർപ്പിച്ചിട്ടില്ല
+New start window|പുതിയ പ്രവേശന സമയം
+Offline score|ഓഫ്‌ലൈൻ മാർക്ക്
+Save offline score|ഓഫ്‌ലൈൻ മാർക്ക് സൂക്ഷിക്കുക
+Mark absent|ഹാജരായില്ലെന്ന് രേഖപ്പെടുത്തുക
+Reset timer|സമയം പുനഃക്രമീകരിക്കുക
+Now|ഇപ്പോൾ
+Confirm changes?|മാറ്റങ്ങൾ ഉറപ്പാക്കണോ?
+This updates published results and ranks.|പ്രസിദ്ധീകരിച്ച ഫലങ്ങളും റാങ്കുകളും മാറും.
+Saved answers stay. The student gets 30 minutes from re-entry. Ask them to refresh and start again.|സൂക്ഷിച്ച ഉത്തരങ്ങൾ നിലനിൽക്കും. പേജ് പുതുക്കി വീണ്ടും പരീക്ഷ തുടങ്ങുമ്പോൾ 30 മിനിറ്റ് ലഭിക്കും.
+Allow restart now|ഇപ്പോൾ വീണ്ടും തുടങ്ങാൻ അനുവദിക്കുക
+Or choose a new start window|അല്ലെങ്കിൽ പുതിയ പ്രവേശന സമയം തിരഞ്ഞെടുക്കുക
+Schedule restart|പുതിയ സമയം നിശ്ചയിക്കുക
+Your timer was reset. Open the paper again.|സമയം പുനഃക്രമീകരിച്ചു. പരീക്ഷ വീണ്ടും തുറക്കുക.
+Tap a count to see names.|പേരുകൾ കാണാൻ എണ്ണത്തിൽ തൊടുക.
+Writing means the timer is running.|സമയം അവസാനിക്കാത്തവരെയാണ് എഴുതുന്നവരായി കാണിക്കുന്നത്.
+No submission counts as absent after time expires. Select a name to record an offline score.|സമയം കഴിഞ്ഞിട്ടും ഉത്തരം സമർപ്പിക്കാത്തവർ ഹാജരല്ല. ഓഫ്‌ലൈൻ മാർക്ക് ചേർക്കാൻ പേര് തിരഞ്ഞെടുക്കുക.
+Personal best|എന്റെ മികച്ച നേട്ടം
+Well done! You made the top 5.|അഭിനന്ദനങ്ങൾ! ആദ്യ അഞ്ച് റാങ്കുകളിൽ ഇടം നേടി.
+Online submissions are locked.|ഓൺലൈനായി സമർപ്പിച്ച ഉത്തരങ്ങൾ മാറ്റാനാവില്ല.
+Invalid offline score.|ഓഫ്‌ലൈൻ മാർക്ക് പരിശോധിക്കുക.
+Close entry and wait for this timer to end.|പ്രവേശനം അവസാനിപ്പിച്ച് സമയം കഴിയുന്നതുവരെ കാത്തിരിക്കുക.
 Remove trial paper|പരിശീലന പേപ്പർ നീക്കുക
 Remove question|ചോദ്യം നീക്കുക
 Attempts|പരീക്ഷയെഴുതിയവർ

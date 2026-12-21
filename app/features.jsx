@@ -10,6 +10,7 @@ import {
   CalendarClock,
   Upload,
 } from "lucide-react";
+import { score } from "./answers";
 import { useT } from "./locale";
 export function timeIST(x) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -25,7 +26,7 @@ function dateField(x) {
   return x ? new Date(x + 19800000).toISOString().slice(0, 16) : "";
 }
 const parseIST = (x) => Date.parse(x + ":00+05:30");
-function WindowForm({ initial, save, button, disabled = false }) {
+export function WindowForm({ initial, save, button, disabled = false }) {
   const t = useT();
   const [day, changeDay] = useState(dateField(initial?.opens).slice(0, 10));
   const [time, changeTime] = useState(
@@ -377,17 +378,19 @@ export function useExam({
       if (
         !busy &&
         !checking &&
-        Date.now() - lastPoll >= (live ? 3000 : 8000) &&
+        Date.now() - lastPoll >=
+          (live ? (mine.extra === "pending" ? 3000 : 12000) : 8000) &&
         document.visibilityState !== "hidden"
       ) {
         lastPoll = Date.now();
-        if (live && mine.extra === "pending") {
+        if (live) {
           checking = true;
           post({ action: "clock", paper: p.uid })
             .then((result) => {
               if (
                 !stopped &&
-                (result.extra !== mine.extra ||
+                (result.reset ||
+                  result.extra !== mine.extra ||
                   result.until !== mine.until ||
                   result.done)
               )
@@ -397,7 +400,10 @@ export function useExam({
             .finally(() => {
               checking = false;
             });
-        } else if (page === "Papers" || (!student && page === "Paper"))
+        } else if (
+          page === "Papers" ||
+          (!student && ["Paper", "Attendance", "Rank lists"].includes(page))
+        )
           run("poll");
       }
       if (
@@ -452,6 +458,7 @@ export function useExam({
           action: "draft",
           quick: true,
           paper: p.uid,
+          started: mine.started,
           answers,
         });
         inFlight.current = request;
@@ -484,7 +491,13 @@ export function useExam({
     const leave = () => {
       if (data !== last.current)
         post(
-          { action: "draft", quick: true, paper: p.uid, answers },
+          {
+            action: "draft",
+            quick: true,
+            paper: p.uid,
+            started: mine.started,
+            answers,
+          },
           true,
         ).catch(() => {});
     };
@@ -494,7 +507,7 @@ export function useExam({
       clearTimeout(timer);
       window.removeEventListener("pagehide", leave);
     };
-  }, [answers, live, p?.uid, busy]);
+  }, [answers, live, p?.uid, mine?.started, busy]);
   return { live, remaining, status, inFlight };
 }
 export function Clock({ remaining, status }) {
@@ -687,7 +700,7 @@ export function Report({ user, people, report, rows, title }) {
     .map((p) => {
       const group = rows.filter((y) => y.paper === p.uid && y.sent),
         z = group.find((x) => x.id === person.id);
-      const score = (x) => x.m.filter(Boolean).length;
+
       const mean = student
         ? p.avg
         : group.length
@@ -699,9 +712,12 @@ export function Report({ user, people, report, rows, title }) {
         sid: p.sid,
         max: p.q.length,
         points: z ? score(z) : null,
-        incomplete: rows.some(
-          (y) => y.paper === p.uid && y.id === person.id && y.incomplete,
-        ),
+        incomplete:
+          !z &&
+          p.status !== "Published" &&
+          rows.some(
+            (y) => y.paper === p.uid && y.id === person.id && y.incomplete,
+          ),
         mean,
         rate: z ? score(z) / p.q.length : null,
       };

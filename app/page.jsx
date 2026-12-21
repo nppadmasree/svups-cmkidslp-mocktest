@@ -1,5 +1,6 @@
 "use client";
-import { answered, complete } from "./answers.js";
+import { Participation, Tag, Highlights } from "./Participation";
+import { answered, complete, score, graded, attendance } from "./answers.js";
 import {
   Schedule,
   Planner,
@@ -43,8 +44,6 @@ const roles = {
   Teacher: Presentation,
   Admin: ShieldCheck,
 };
-const score = (x) => x?.m?.filter(Boolean).length ?? 0;
-const graded = (x) => x?.m && x.m.every((y) => y !== null);
 const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 const fmt = (n) => (n == null ? "—" : Number(n.toFixed(1)));
 const split = (t) => {
@@ -369,11 +368,10 @@ export default function Home() {
         !y.sent &&
         !y.incomplete,
     );
-  const special = (x, id) => x.slots?.[id]?.closes > d.now;
+
   const unfinished = (paper, id) =>
     rows.some((y) => y.paper === paper.uid && y.id === id && y.incomplete);
-  const missingLabel = (paper, id) =>
-    t(unfinished(paper, id) ? "Incomplete" : "Absent");
+  const missingLabel = (paper, id) => t("Absent");
   const firstBlank = p?.q.findIndex((_, i) => !answered(answers[i])) ?? -1;
   const doneCount = p?.q.filter((_, i) => answered(answers[i])).length || 0;
   const active = sid || series[0]?.uid,
@@ -440,7 +438,13 @@ export default function Home() {
       const res = await fetch("/api", {
         method: "POST",
         headers: { "content-type": "application/json", "x-school": "svups" },
-        body: JSON.stringify({ ...body, action }),
+        body: JSON.stringify({
+          ...body,
+          action,
+          ...(["draft", "submit", "askTime"].includes(action)
+            ? { started: mine?.started }
+            : {}),
+        }),
       });
       const data = await res.json();
       if (data.error) {
@@ -448,6 +452,22 @@ export default function Home() {
         return;
       }
       D(data);
+      if (
+        student &&
+        page === "Paper" &&
+        mine?.started &&
+        data.user &&
+        data.rows?.some(
+          (y) =>
+            y.paper === pid &&
+            (y.restart || (y.started && y.started !== mine.started)),
+        )
+      ) {
+        go("Papers");
+        A([]);
+        M("Your timer was reset. Open the paper again.");
+        return;
+      }
       if (
         data.user &&
         page === "Paper" &&
@@ -626,7 +646,22 @@ export default function Home() {
           : fmt((mean * 100) / x.q.length) + "%",
     ];
   };
-  const entry = selected && list.find((y) => y.id === selected);
+  const entry = selected && list.find((y) => y.id === selected && !y.offline);
+  const monitor = (x) => (
+    <Participation
+      key={x.uid}
+      p={x}
+      {...{ rows, run, name, title, people }}
+      now={d.now}
+    />
+  );
+  const attendanceMode = (x, id) =>
+    attendance(
+      x,
+      rows.find((y) => y.paper === x.uid && y.id === id),
+      id,
+      d.now,
+    );
   return (
     <Locale.Provider value={t}>
       <header>
@@ -813,6 +848,9 @@ export default function Home() {
                 run={run}
               />
             )}
+            {student && ["Papers", "Progress"].includes(page) && (
+              <Highlights {...{ papers, rows, title }} />
+            )}
             {page === "Papers" && (
               <>
                 <div className="line">
@@ -844,6 +882,20 @@ export default function Home() {
                     </Form>
                   </section>
                 )}
+                {!student &&
+                  group
+                    .filter(
+                      (x) =>
+                        x.roster &&
+                        (x.status === "Open" ||
+                          (x.status === "Closed" &&
+                            rows.some(
+                              (y) =>
+                                y.paper === x.uid &&
+                                (y.restart?.closes > d.now || running(x, y.id)),
+                            ))),
+                    )
+                    .map(monitor)}
                 {admin && active && (
                   <Planner
                     key={active}
@@ -879,7 +931,9 @@ export default function Home() {
                             {x
                               ? (x.count || x.q.length) +
                                 t(" questions · ") +
-                                (student && unfinished(x, u.id)
+                                (student &&
+                                unfinished(x, u.id) &&
+                                x.status !== "Published"
                                   ? t("Incomplete")
                                   : student && x.status === "Published"
                                     ? z
@@ -892,6 +946,14 @@ export default function Home() {
                           </p>
                           {x && !student && !x.q.length && (
                             <strong>{t("Questions needed")}</strong>
+                          )}
+                          {student && x?.restart && (
+                            <strong>
+                              {t("Your timer was reset. Open the paper again.")}
+                            </strong>
+                          )}
+                          {student && z?.offline && (
+                            <Tag status="Attended offline" />
                           )}
                           {x?.closes && (
                             <p>
@@ -1114,7 +1176,7 @@ export default function Home() {
                   <>
                     <section>
                       <h2>
-                        {mine?.incomplete
+                        {mine?.incomplete && p.status !== "Published"
                           ? t("Incomplete")
                           : p.status === "Published"
                             ? mine?.sent
@@ -1129,6 +1191,12 @@ export default function Home() {
                                 ? t("Answer all questions")
                                 : t("Paper closed")}
                       </h2>
+                      {mine?.offline && <Tag status="Attended offline" />}
+                      {p.rank && (
+                        <p>
+                          {t("Rank")} {p.rank}
+                        </p>
+                      )}
                       {mine?.incomplete && (
                         <p>
                           {t(
@@ -1154,49 +1222,52 @@ export default function Home() {
                         </p>
                       )}
                     </section>
-                    {p.q.map((q, i) =>
-                      timer.live && firstBlank >= 0 && i > firstBlank ? null : (
-                        <section
-                          key={i}
-                          className={
-                            timer.live && i === firstBlank
-                              ? "required-question"
-                              : ""
-                          }
-                        >
-                          <h3 className="pre">
-                            {i + 1}. {q}
-                          </h3>
-                          {timer.live ? (
-                            <textarea
-                              required
-                              id={"answer-" + i}
-                              disabled={!timer.remaining}
-                              aria-label={t("Answer ") + (i + 1)}
-                              rows="2"
-                              maxLength="2000"
-                              placeholder={t("Write your answer")}
-                              aria-required="true"
-                              value={answers[i] || ""}
-                              onChange={(e) =>
-                                A(
-                                  answers.map((v, j) =>
-                                    i === j ? e.target.value : v,
-                                  ),
-                                )
-                              }
-                            />
-                          ) : (
-                            <p className="pre">
-                              {mine?.answers[i] || t("No answer")}
-                            </p>
-                          )}
-                          {mine?.m && (
-                            <b>{mine.m[i] ? t("✓ Correct") : t("✗ Wrong")}</b>
-                          )}
-                        </section>
-                      ),
-                    )}
+                    {!mine?.offline &&
+                      p.q.map((q, i) =>
+                        timer.live &&
+                        firstBlank >= 0 &&
+                        i > firstBlank ? null : (
+                          <section
+                            key={i}
+                            className={
+                              timer.live && i === firstBlank
+                                ? "required-question"
+                                : ""
+                            }
+                          >
+                            <h3 className="pre">
+                              {i + 1}. {q}
+                            </h3>
+                            {timer.live ? (
+                              <textarea
+                                required
+                                id={"answer-" + i}
+                                disabled={!timer.remaining}
+                                aria-label={t("Answer ") + (i + 1)}
+                                rows="2"
+                                maxLength="2000"
+                                placeholder={t("Write your answer")}
+                                aria-required="true"
+                                value={answers[i] || ""}
+                                onChange={(e) =>
+                                  A(
+                                    answers.map((v, j) =>
+                                      i === j ? e.target.value : v,
+                                    ),
+                                  )
+                                }
+                              />
+                            ) : (
+                              <p className="pre">
+                                {mine?.answers[i] || t("No answer")}
+                              </p>
+                            )}
+                            {mine?.m && (
+                              <b>{mine.m[i] ? t("✓ Correct") : t("✗ Wrong")}</b>
+                            )}
+                          </section>
+                        ),
+                      )}
                     {timer.live && (
                       <section className="line">
                         <button
@@ -1272,6 +1343,7 @@ export default function Home() {
                         {t(p.q.length ? "Edit draft" : "Add questions")}
                       </button>
                     )}
+                    {!!p.q.length && p.roster && monitor(p)}
                     {!!p.q.length && p.roster && p.status !== "Published" && (
                       <Individual
                         key={p.uid}
@@ -1284,9 +1356,11 @@ export default function Home() {
                     <section>
                       <div className="line">
                         <h2>
-                          {t(p.status)} · {list.length}
+                          {t(p.status)} ·{" "}
+                          {list.filter((x) => !x.offline).length}
                           {t(" submitted · ")}
-                          {list.filter(graded).length}
+                          {list.filter((x) => x.offline).length}{" "}
+                          {t("Attended offline")} · {list.filter(graded).length}
                           {t(" marked")}
                         </h2>
                         {!!p.q.length &&
@@ -1341,21 +1415,25 @@ export default function Home() {
                             graded(x)
                               ? score(x) + " / " + p.q.length
                               : t("Pending"),
-                            <button
-                              onClick={() => {
-                                L(x.id);
-                                K(x.m || p.q.map(() => null));
-                                requestAnimationFrame(() =>
-                                  document
-                                    .querySelector(".marking")
-                                    ?.scrollIntoView(),
-                                );
-                              }}
-                            >
-                              {p.status === "Published"
-                                ? t("View")
-                                : t("Mark answers")}
-                            </button>,
+                            x.offline ? (
+                              <Tag status="Attended offline" />
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  L(x.id);
+                                  K(x.m || p.q.map(() => null));
+                                  requestAnimationFrame(() =>
+                                    document
+                                      .querySelector(".marking")
+                                      ?.scrollIntoView(),
+                                  );
+                                }}
+                              >
+                                {p.status === "Published"
+                                  ? t("View")
+                                  : t("Mark answers")}
+                              </button>
+                            ),
                           ])}
                         />
                       )}
@@ -1497,7 +1575,10 @@ export default function Home() {
                               rows={exams
                                 .flatMap((x) => {
                                   let g = rows.filter(
-                                    (y) => y.paper === x.uid && graded(y),
+                                    (y) =>
+                                      y.paper === x.uid &&
+                                      !y.offline &&
+                                      graded(y),
                                   );
                                   return x.q.map((q, i) => [
                                     seriesName(x.sid),
@@ -1528,51 +1609,18 @@ export default function Home() {
                   <h1>{t("Attendance")}</h1>
                   {pick}
                 </div>
-                <section>
-                  <Table
-                    titles={[
-                      "Paper",
-                      "Submitted",
-                      "Incomplete",
-                      "In progress",
-                      "Individual slot",
-                      "Missing",
-                      "Absentees / pending while open",
-                    ]}
-                    rows={papers
-                      .filter(
-                        (x) =>
-                          x.roster &&
-                          (x.status !== "Scheduled" ||
-                            rows.some((y) => y.paper === x.uid)) &&
-                          (!filter || filter === x.subject),
-                      )
-                      .map((x) => {
-                        const partial = x.roster.filter((id) =>
-                          unfinished(x, id),
-                        );
-                        const pending = x.roster.filter(
-                          (id) => !attempt(x, id) && !unfinished(x, id),
-                        );
-                        const working = pending.filter((id) => running(x, id));
-                        const later = pending.filter(
-                          (id) => !running(x, id) && special(x, id),
-                        );
-                        const missing = pending.filter(
-                          (id) => !running(x, id) && !special(x, id),
-                        );
-                        return [
-                          title(x) + " · " + t(x.status),
-                          x.roster.length - pending.length - partial.length,
-                          partial.map(name).join(", ") || t("None"),
-                          working.map(name).join(", ") || t("None"),
-                          later.map(name).join(", ") || t("None"),
-                          missing.length,
-                          missing.map(name).join(", ") || t("None"),
-                        ];
-                      })}
-                  />
-                </section>
+                {papers
+                  .filter(
+                    (x) =>
+                      x.roster &&
+                      x.q.length &&
+                      (!filter || filter === x.subject),
+                  )
+                  .map(monitor)}
+                {!papers.some(
+                  (x) =>
+                    x.roster && x.q.length && (!filter || filter === x.subject),
+                ) && <section>{t("No records yet.")}</section>}
               </>
             )}
             {page === "Rank lists" && (
@@ -1605,7 +1653,26 @@ export default function Home() {
                             : null;
                         return {
                           name: name(id),
-                          cols: [...cols, total ?? t("Incomplete")],
+                          cols: [
+                            ...cols.map((v, i) =>
+                              typeof v === "number" ? (
+                                <>
+                                  {v}{" "}
+                                  <Tag
+                                    status={attendanceMode(
+                                      group.find(
+                                        (x) => x.subject === subjects[i],
+                                      ),
+                                      id,
+                                    )}
+                                  />
+                                </>
+                              ) : (
+                                v
+                              ),
+                            ),
+                            total ?? t("Incomplete"),
+                          ],
                           total,
                         };
                       })}
@@ -1637,7 +1704,7 @@ export default function Home() {
                           ? t("Final")
                           : t("Provisional"))
                       }
-                      headers={[t("Score / ") + x.q.length]}
+                      headers={[t("Score / ") + x.q.length, "Attendance"]}
                       rows={x.roster.map((id) => {
                         let z = attempt(x, id),
                           total = graded(z) ? score(z) : null;
@@ -1645,18 +1712,8 @@ export default function Home() {
                           name: name(id),
                           total,
                           cols: [
-                            total ??
-                              (z
-                                ? t("Unmarked")
-                                : unfinished(x, id)
-                                  ? t("Incomplete")
-                                  : running(x, id)
-                                    ? t("In progress")
-                                    : special(x, id)
-                                      ? t("Individual slot")
-                                      : x.status === "Open"
-                                        ? t("Pending")
-                                        : t("Absent")),
+                            total ?? (z ? t("Unmarked") : "—"),
+                            <Tag status={attendanceMode(x, id)} />,
                           ],
                         };
                       })}
