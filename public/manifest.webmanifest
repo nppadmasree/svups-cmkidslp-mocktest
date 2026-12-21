@@ -1,0 +1,13 @@
+{
+  "id": "/", "name": "SVUPS CM Kids Scholarship Exam LP", "short_name": "SVUPS Kids",
+  "description": "Saraswathi Vijayam UPS, Chendayad · LP mock test portal",
+  "lang": "en-IN", "start_url": "/", "scope": "/",
+  "display": "standalone", "display_override": ["fullscreen", "standalone"],
+  "orientation": "any", "theme_color": "#05796c", "background_color": "#ffffff",
+  "prefer_related_applications": false, "launch_handler": {"client_mode": "focus-existing"},
+  "icons": [
+    {"src": "/logo-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any"},
+    {"src": "/logo-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any"},
+    {"src": "/maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable"}
+  ]
+}
