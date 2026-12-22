@@ -156,7 +156,10 @@ Add questions first.|ആദ്യം ചോദ്യങ്ങൾ ചേർക്
 In progress|പരീക്ഷ എഴുതുന്നു
 Individual slot|പ്രത്യേക സമയം
 Active timers|പരീക്ഷ എഴുതുന്നവർ
-Tests appear here only at your start time. This list refreshes automatically.|പരീക്ഷ തുടങ്ങാനുള്ള സമയത്ത് മാത്രമേ ഇവിടെ കാണൂ. പട്ടിക തനിയെ പുതുക്കും.
+Your exam countdown appears 30 minutes before the scheduled start.|പരീക്ഷ തുടങ്ങുന്നതിന് 30 മിനിറ്റ് മുമ്പ് ശേഷിക്കുന്ന സമയം ഇവിടെ കാണാം.
+Upcoming exam|വരാനിരിക്കുന്ന പരീക്ഷ
+Starts in|തുടങ്ങാൻ ബാക്കി
+Checking availability…|പരീക്ഷ ലഭ്യമാണോ എന്ന് പരിശോധിക്കുന്നു…
 Teachers|അധ്യാപകർ
 Edit role|ചുമതല മാറ്റുക
 Save role|ചുമതല സേവ് ചെയ്യുക

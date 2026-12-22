@@ -1085,3 +1085,38 @@ button:disabled {
     max-width: 100%;
   }
 }
+.exam-preview {
+  background: linear-gradient(115deg, #11354c, #066c64);
+  color: white;
+  border: none;
+  gap: 18px;
+}
+.exam-preview strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a9f3df;
+}
+.app .exam-preview h2 {
+  color: white;
+  font-size: 28px;
+  margin: 5px 0;
+}
+.exam-count {
+  border: 1px solid #ffffff45;
+  background: #ffffff12;
+  padding: 10px 24px;
+  text-align: center;
+  border-radius: 14px;
+}
+.exam-count small {
+  color: #dbfff6;
+}
+.exam-count b {
+  display: block;
+  font: bold 36px/1.25 monospace;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 540px) {
+  .exam-count { width: 100%; }
+}

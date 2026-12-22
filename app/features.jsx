@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Timer,
   FileDown,
@@ -12,6 +12,51 @@ import {
 } from "lucide-react";
 import { score } from "./answers";
 import { useT } from "./locale";
+export function Upcoming({ exams, serverNow, receivedAt, refresh }) {
+  const t = useT();
+  const [now, setNow] = useState(serverNow);
+  const next = exams[0]?.opens;
+  const poll = useRef(refresh);
+  poll.current = refresh;
+  useEffect(() => {
+    const base = receivedAt;
+    const time = () => serverNow + performance.now() - base;
+    // Refresh exactly at the normal 19:30 IST preview boundary, including
+    // when the student signed in earlier. A resumed tab rechecks the server.
+    const day = 86400000;
+    const preview = Math.floor((serverNow + 19800000) / day) * day + 14 * 3600000;
+    const target = Math.min(next ?? Infinity, preview > serverNow ? preview : preview + day);
+    const check = () => {
+      if (!document.hidden) poll.current();
+    };
+    const deadline = setTimeout(check, Math.max(0, target - time()) + 30);
+    document.addEventListener("visibilitychange", check);
+    setNow(time());
+    const tick = next && setInterval(() => setNow(time()), 250);
+    return () => {
+      clearTimeout(deadline);
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [serverNow, next, receivedAt]);
+  return exams.map(({subject, opens}, i) => {
+    const left = Math.max(0, Math.ceil((opens - now) / 1000));
+    const digits = (n) => String(n).padStart(2, "0");
+    return (
+      <section className="exam-preview line" key={subject + opens + i}>
+        <div>
+          <strong><CalendarClock size={19}/> {t("Upcoming exam")}</strong>
+          <h2>{t(subject)}</h2>
+          <span>{t("Opens")} · {timeIST(opens)} IST</span>
+        </div>
+        <div className="exam-count">
+          <small>{t(left ? "Starts in" : "Checking availability…")}</small>
+          <b role="timer">{digits(Math.floor(left / 60))}:{digits(left % 60)}</b>
+        </div>
+      </section>
+    );
+  });
+}
 export function timeIST(x) {
   return new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -353,6 +398,7 @@ export function useExam({
     last = useRef(null),
     inFlight = useRef(null);
   const offset = useRef(0);
+  const receivedAt = useMemo(() => performance.now(), [d.now]);
   useEffect(() => {
     if (d.now) offset.current = d.now - Date.now();
     setClock(Date.now() + offset.current);
@@ -516,7 +562,7 @@ export function useExam({
       window.removeEventListener("pagehide", leave);
     };
   }, [answers, live, p?.uid, mine?.started, busy]);
-  return { live, remaining, status, inFlight };
+  return { live, remaining, status, inFlight, receivedAt };
 }
 export function Clock({ remaining, status }) {
   const t = useT();

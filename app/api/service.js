@@ -855,6 +855,26 @@ export async function handle(req, db, allowSetup = false, ai) {
     const series = Object.values(all)
       .filter((x) => x.seriesName)
       .sort((x, y) => y.time - x.time);
+    // Keep the preview separate from papers and attempts. Only disclose
+    // the assigned subject and opening time in the last half hour.
+    const upcoming = [];
+    if (student) {
+      for (const paper of Object.values(all)) {
+        if (
+          !paper.status || paper.archivedAt ||
+          !paper.roster?.includes(u.id) ||
+          ["Draft", "Published"].includes(paper.status)
+        ) continue;
+        const attempt = all[attemptKey(paper, u.id)];
+        if (attempt && !attempt.restart) continue;
+        const slot = slotFor(paper, u.id);
+        if (!slot && paper.status !== "Scheduled") continue;
+        const opens = slot?.opens ?? paper.opens;
+        if (now < opens && opens - now <= halfHour)
+          upcoming.push({ subject: paper.subject, opens });
+      }
+      upcoming.sort((a, b) => a.opens - b.opens);
+    }
     const papers = Object.values(all)
       .filter((x) => x.status && !x.archivedAt)
       .map(effective)
@@ -923,6 +943,7 @@ export async function handle(req, db, allowSetup = false, ai) {
     return reply({
       now,
       user: clean(u),
+      upcoming: student ? upcoming : undefined,
       archived: admin
         ? Object.values(all)
             .filter((x) => x.archivedAt)

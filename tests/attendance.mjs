@@ -338,3 +338,44 @@ assert.equal(
 console.log(
   "Draft privacy, practice limits, hints, rotation, scoring, leaderboards, images and keys passed",
 );
+
+// Preview boundaries in IST. A separately scheduled student gets their own countdown.
+const evening = Date.parse("2026-12-22T20:00:00+05:30");
+now = evening - 31 * 60000;
+for (const [id, role] of [
+  ["admin", "Admin"], ["other", "Teacher"], ["one", "Student"], ["two", "Student"]
+]) await api(id, "login", { id, role, password });
+const eveningSeries = (await api("admin", "series", { name: "Evening test" })).series.find(x => x.seriesName === "Evening test").uid;
+const maths = (await api("other", "paper", {
+  series: eveningSeries, subject: "Maths", q: ["Hidden question"],
+  extras: [{image, answer:"Hidden key"}]
+})).papers.find(x => x.sid === eveningSeries);
+const windowFor = opens => ({paper: maths.uid, opens, closes: opens + 1800000});
+await api("other","schedule",windowFor(evening));
+await api("other","individual",{...windowFor(evening+3600000),id:"two"});
+now = evening - 1800001;
+assert.deepEqual((await api("one","load")).upcoming, []);
+now++;
+const preview = await api("one","load");
+assert.deepEqual(preview.upcoming,[{subject:"Maths",opens:evening}]);
+assert(!JSON.stringify(preview).includes("Hidden"));
+assert(!JSON.stringify(preview).includes(maths.uid));
+assert(!JSON.stringify(preview).includes(maths.images[0]));
+assert.deepEqual((await api("two","load")).upcoming, []);
+assert.equal((await api("admin","load")).upcoming, undefined);
+now = evening - 1;
+await api("one","start",{paper:maths.uid},true);
+await api("one","diagram",{paper:maths.uid,image:maths.images[0],index:0},true);
+now++;
+const unlocked = await api("one","load");
+assert.deepEqual(unlocked.upcoming,[]);
+assert.equal(unlocked.papers.find(x=>x.uid===maths.uid).status,"Open");
+assert(!unlocked.rows.some(x=>x.paper===maths.uid));
+await api("two","start",{paper:maths.uid},true);
+now+=15000;
+const entered = await api("one","start",{paper:maths.uid});
+assert.equal(entered.rows.find(x=>x.paper===maths.uid).until,now+1800000);
+assert.deepEqual(entered.papers.find(x=>x.uid===maths.uid).q,["Hidden question"]);
+now=evening+1800000;
+assert.deepEqual((await api("two","load")).upcoming,[{subject:"Maths",opens:evening+3600000}]);
+console.log("IST countdown, early access lock, delayed entry and individual times passed");

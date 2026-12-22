@@ -5,6 +5,7 @@ import { Diagram, Attachment, Analysis } from "./Review";
 import { Participation, Tag, Highlights } from "./Participation";
 import { answered, complete, score, graded, attendance } from "./answers.js";
 import {
+  Upcoming,
   Schedule,
   Planner,
   Individual,
@@ -878,7 +879,21 @@ export default function Home() {
                 run={run}
               />
             )}
-            {student && page === "Papers" && <Reminder key={u.id} go={go} />}
+            {student && page === "Papers" && (
+              <>
+                <Upcoming exams={d.upcoming || []} serverNow={d.now} receivedAt={timer.receivedAt}
+                  refresh={() => run("poll")} />
+                {papers.filter(x => x.status === "Open" && x.sid !== active &&
+                  !rows.some(r => r.paper === x.uid && (r.sent || r.incomplete)))
+                  .map(x => <section className="line" key={x.uid}>
+                    <h2>{title(x)}</h2>
+                    <button onClick={() => open(x)}>
+                      {t(running(x, u.id) ? "Resume test" : "Take test")}
+                    </button>
+                  </section>)}
+                <Reminder key={u.id} go={go} />
+              </>
+            )}
             {page === "Practice" && (
               <Practice
                 key={u.id}
@@ -942,7 +957,7 @@ export default function Home() {
                     run={run}
                   />
                 )}
-                {!series.length && (
+                {!series.length && !d.upcoming?.length && (
                   <section>
                     {admin
                       ? t(
@@ -950,7 +965,7 @@ export default function Home() {
                         )
                       : student
                         ? t(
-                            "Tests appear here only at your start time. This list refreshes automatically.",
+                            "Your exam countdown appears 30 minutes before the scheduled start.",
                           )
                         : t("Ask the school admin to create a series.")}
                   </section>
