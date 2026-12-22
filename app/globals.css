@@ -874,3 +874,214 @@ button:disabled {
     max-width: 100%;
   }
 }
+.diagram {
+  display: block;
+  max-width: 100%;
+  max-height: 560px;
+  object-fit: contain;
+  margin: 14px auto;
+  border-radius: 10px;
+}
+.attachment {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-bottom: 20px;
+}
+.pick,
+.approve,
+.practiceTip b,
+.hint,
+.practiceHero,
+.boardRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pick {
+  position: relative;
+  overflow: hidden;
+  background: var(--light);
+  padding: 10px 15px;
+  color: #036459;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick:focus-within {
+  outline: 2px solid var(--green);
+}
+.analysis details,
+.practice details,
+.reviewItem,
+.boardRow {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.analysis summary,
+.practice summary {
+  cursor: pointer;
+  color: #046a5e;
+  font-weight: 700;
+}
+.rightMark,
+.wrongMark,
+.hint {
+  padding: 12px 16px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.rightMark {
+  background: #ecfaf4;
+  color: #04674d;
+}
+.wrongMark,
+.practice .wrongMark {
+  background: #fff0ec;
+  color: #a53626;
+}
+.practiceHero,
+.practiceTip {
+  background: linear-gradient(114deg, #e4f8f1, #eef5fd);
+  border: 1px solid #cbe3df;
+  padding: 22px;
+  border-radius: 18px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.practiceHero > svg,
+.practiceTip svg {
+  color: #037a69;
+  flex: none;
+}
+.practiceTip button svg {
+  color: white;
+}
+.practiceHero > svg {
+  width: 36px;
+  height: 36px;
+}
+.practiceHero div {
+  flex: 1 1 220px;
+}
+.practiceHero h2,
+.practiceHero p,
+.topicGrid h2 {
+  margin: 4px 0;
+}
+.topicGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.topicGrid section {
+  margin: 0;
+  border-top: 4px solid #168777;
+}
+.practice small {
+  font-weight: 700;
+  color: #067569;
+  letter-spacing: 0.03em;
+}
+.practice fieldset,
+.practice label,
+.practice .line > * {
+  min-width: 0;
+}
+.practice label {
+  flex: 1 1 160px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.practice input,
+.practice textarea,
+.practice select,
+.analysis input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 7px 0 14px;
+}
+.practice .line > select {
+  width: auto;
+}
+.practice .approve {
+  background: #f2f6fb;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 16px 0;
+  cursor: pointer;
+}
+.practice input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  margin: 0;
+  accent-color: #06796b;
+}
+.practice .notice,
+.practice .work {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
+  box-shadow: 0 4px 16px #163a4914;
+}
+.practice .work {
+  padding: 12px;
+  background: #e0f3ef;
+}
+.practice form {
+  display: block;
+}
+.practice progress {
+  width: 100%;
+  accent-color: var(--green);
+}
+.hint {
+  background: #fff6d9;
+  color: #734b00;
+}
+.boardRow span {
+  flex: 1;
+}
+.boardRow > b {
+  background: #eef4f8;
+  min-width: 36px;
+  text-align: center;
+  padding: 6px;
+  border-radius: 9px;
+}
+.boardRow.mine {
+  background: var(--light);
+}
+.practice h2,
+.practice h3,
+.practice p,
+.practice .line,
+.analysis p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .practice section,
+  .analysis {
+    padding: 16px;
+  }
+  .practice .line button {
+    flex: auto;
+  }
+  .practice label {
+    flex-basis: 100%;
+  }
+  .topicGrid {
+    gap: 12px;
+  }
+  .practice .line > select {
+    max-width: 100%;
+  }
+}

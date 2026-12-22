@@ -1,16 +1,17 @@
 {
   "name": "svups-kids",
+  "ai": { "binding": "AI" },
   "main": "worker.js",
   "compatibility_date": "2026-04-01",
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
   },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "svups-exams"
-    }
-  ]
+      "database_name": "svups-exams",
+    },
+  ],
 }

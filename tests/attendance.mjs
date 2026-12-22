@@ -202,3 +202,139 @@ assert.ok(
   (await api("teacher", "load")).rows.find((x) => x.paper === paper2).automatic,
 );
 console.log("Immediate reset and protection of automatic submissions passed");
+
+// The same authenticated API and SQLite store exercise the practice and mock paths.
+const topic = {
+  topic: "Plants",
+  subject: "EVS",
+  size: 2,
+  items: [
+    {
+      q: "What absorbs water?",
+      answer: "root;roots",
+      hint: "Look underground",
+    },
+    { q: "Two plus one", answer: "3", hint: "Count up" },
+    { q: "Which gas?", answer: "oxygen", hint: "We breathe it" },
+  ],
+};
+const practice = (who, action, fields = {}, fail = false) =>
+  api(who, "practice" + action, fields, fail);
+for (const who of ["one", "other"]) await practice(who, "Draft", topic, true);
+await practice("teacher", "Draft", { ...topic, size: 6 }, true);
+await practice(
+  "teacher",
+  "Draft",
+  { ...topic, items: Array(101).fill(topic.items[0]) },
+  true,
+);
+const { draft } = await practice("teacher", "Draft", topic);
+const link = { uid: draft.uid };
+assert.equal((await practice("one", "List")).topics.length, 0);
+await practice("one", "Start", link, true);
+await practice("one", "Review", link, true);
+await practice("other", "Review", link, true);
+await practice(
+  "admin",
+  "Publish",
+  { ...link, live: true, version: draft.version, approved: true },
+  true,
+);
+await practice(
+  "teacher",
+  "Publish",
+  { ...link, live: true, version: draft.version },
+  true,
+);
+await practice("teacher", "Publish", {
+  ...link,
+  live: true,
+  version: draft.version,
+  approved: true,
+});
+assert.equal((await practice("one", "List")).topics[0].items, undefined);
+const { session } = await practice("one", "Start", link);
+assert(!JSON.stringify(session).includes("roots"));
+const send = {
+  ...link,
+  value: "leaf",
+  day: session.day,
+  retry: false,
+  index: 0,
+};
+const retry = await practice("one", "Answer", send);
+assert.equal(retry.session.hint, "Look underground");
+await practice("one", "Answer", send, true);
+assert.equal((await practice("one", "Start", link)).session.retry, true);
+await practice("one", "Answer", { ...send, value: "Roots", retry: true });
+const result = await practice("one", "Answer", {
+  ...send,
+  index: 1,
+  value: "൩",
+});
+assert.deepEqual(result.session.marks, [false, true]);
+assert(result.session.done);
+await practice("one", "Answer", send, true);
+const second = (
+  await practice("teacher", "Draft", { ...topic, topic: "Flowers" })
+).draft;
+await practice("teacher", "Publish", {
+  uid: second.uid,
+  version: second.version,
+  approved: true,
+  live: true,
+});
+await practice("one", "Start", { uid: second.uid }, true);
+const math = (await practice("other", "Draft", { ...topic, subject: "Maths" }))
+  .draft;
+await practice("other", "Publish", {
+  uid: math.uid,
+  version: math.version,
+  approved: true,
+  live: true,
+});
+await practice("one", "Start", { uid: math.uid });
+const board = await practice("two", "Board", link);
+assert.deepEqual(board.rows[0].marks, [false, true, null]);
+assert(!JSON.stringify(board).includes("one"));
+assert((await practice("admin", "Board", link)).rows[0].label.includes("one"));
+now += 86400000;
+for (const id of ["admin", "teacher", "other", "one"])
+  await api(id, "login", {
+    id,
+    role: id === "admin" ? "Admin" : id === "one" ? "Student" : "Teacher",
+    password,
+  });
+assert.equal((await practice("one", "Start", link)).session.start, 2);
+const newSeries = (await api("admin", "series", { name: "Pictures" })).series[0]
+  .uid;
+const image = "data:image/jpeg;base64,/9j/AAAA";
+const draftPic = (
+  await api("teacher", "paper", {
+    series: newSeries,
+    subject: "EVS",
+    q: ["What plant?"],
+    extras: [{ image, answer: "Rose" }],
+  })
+).papers.find((p) => p.sid === newSeries);
+const pic = { paper: draftPic.uid, index: 0, image: draftPic.images[0] };
+await api("other", "diagram", pic, true);
+await api("teacher", "Open", pic);
+await api("one", "diagram", pic, true);
+const view = (await api("one", "start", pic)).papers.find(
+  (x) => x.uid === pic.paper,
+);
+assert.equal(view.keyAnswers, undefined);
+assert.equal((await api("one", "diagram", pic)).image, image);
+await api("one", "submit", { ...pic, answers: ["Lily"] });
+await api("teacher", "Closed", pic);
+await api("teacher", "mark", { ...pic, id: "one", m: [false] });
+await api("teacher", "Published", pic);
+assert.equal(
+  (await api("one", "load")).papers.find((p) => p.uid === pic.paper)
+    .keyAnswers[0],
+  "Rose",
+);
+console.log(
+  "Draft privacy, practice limits, hints, rotation, scoring, leaderboards, images and keys passed",
+);

@@ -407,6 +407,7 @@ export function useExam({
           run("poll");
       }
       if (
+        student &&
         !busy &&
         now > retry &&
         (page === "Papers" ||
@@ -426,7 +427,14 @@ export function useExam({
                 )
               )),
         ) ||
-          rows.some((x) => !x.sent && !x.incomplete && x.until <= now))
+          rows.some(
+            (x) =>
+              x.started &&
+              !x.sent &&
+              !x.incomplete &&
+              x.until &&
+              x.until <= now,
+          ))
       ) {
         retry = now + 4000;
         run("load");
@@ -794,20 +802,24 @@ export function Report({ user, people, report, rows, title }) {
         </button>
       </div>
       {error && <p>{t("Unable to download report. Please retry.")}</p>}
-      <h3>
-        {t("Achievement badges")} · {badges.filter((x) => x[3]).length} /{" "}
-        {badges.length}
-      </h3>
-      <div className="badges">
-        {badges.map(([Icon, name, hint, won]) => (
-          <div className={won ? "earned" : ""} key={name}>
-            <Icon />
-            <b>{t(name)}</b>
-            <small>{t(hint)}</small>
-            <span>{t(won ? "Earned" : "Locked")}</span>
+      {student && (
+        <>
+          <h3>
+            {t("Achievement badges")} · {badges.filter((x) => x[3]).length} /{" "}
+            {badges.length}
+          </h3>
+          <div className="badges">
+            {badges.map(([Icon, name, hint, won]) => (
+              <div className={won ? "earned" : ""} key={name}>
+                <Icon />
+                <b>{t(name)}</b>
+                <small>{t(hint)}</small>
+                <span>{t(won ? "Earned" : "Locked")}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </section>
   );
 }

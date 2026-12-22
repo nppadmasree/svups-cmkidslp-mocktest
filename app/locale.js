@@ -4,6 +4,75 @@ export const useT = () => useContext(Locale);
 const words = Object.fromEntries(
   `Student|വിദ്യാർഥി
 Writing|എഴുതുന്നു
+The subject teacher must approve publication.|വിഷയാധ്യാപകന്റെ അംഗീകാരത്തോടെ മാത്രമേ പ്രസിദ്ധീകരിക്കാനാവൂ.
+Students see this key after publication. Marks stay unchanged.|ഫലപ്രഖ്യാപനത്തിനു ശേഷം വിദ്യാർഥികൾക്ക് ഉത്തരസൂചിക കാണാം. മാർക്കിൽ മാറ്റമില്ല.
+Check every answer and hint. Order determines the daily units.|ഓരോ ഉത്തരവും സൂചനയും പരിശോധിക്കുക. ക്രമമനുസരിച്ചാണ് ദിവസത്തെ യൂണിറ്റുകൾ വരുന്നത്.
+Build a bank of up to 100 questions per topic. Review the answers and hints before publishing units of 1–5 questions.|ഓരോ പാഠഭാഗത്തിനും 100 ചോദ്യങ്ങൾ വരെ ചേർക്കാം. ഉത്തരങ്ങളും സൂചനകളും പരിശോധിച്ച് 1 മുതൽ 5 വരെ ചോദ്യങ്ങളുള്ള യൂണിറ്റുകൾ പ്രസിദ്ധീകരിക്കുക.
+Create a topic to get started.|ആദ്യം ഒരു പാഠഭാഗം ചേർക്കുക.
+Use one page at a time. Check the extracted text before adding questions. Photos and scans need AI permission below.|ഒരേസമയം ഒരു പേജ് ഉപയോഗിക്കുക. ചോദ്യങ്ങൾ ചേർക്കുംമുമ്പ് വായിച്ചെടുത്ത വാചകങ്ങൾ പരിശോധിക്കുക. ഫോട്ടോയും സ്കാൻ ചെയ്ത പേജും വായിക്കാൻ താഴെ അനുമതി നൽകുക.
+Practice|പരിശീലനം
+Daily practice|ദൈനംദിന പരിശീലനം
+Practice is ready|പരിശീലനം തയ്യാറാണ്
+subjects|വിഷയങ്ങൾ
+Open practice|പരിശീലനത്തിലേക്ക്
+All topics|എല്ലാ പാഠഭാഗങ്ങളും
+Create topic|പാഠഭാഗം ചേർക്കുക
+Working…|കാത്തിരിക്കൂ…
+A little practice every day|ദിവസവും അല്പം പരിശീലനം
+Practice library|പരിശീലന ശേഖരം
+One unit per subject each day. A correct first try earns one point. Get a hint and try again if needed. Resets at midnight IST.|ഓരോ വിഷയത്തിലും ദിവസവും ഒരു യൂണിറ്റ്. ആദ്യ ശ്രമത്തിൽ ശരിയായാൽ ഒരു മാർക്ക്. തെറ്റിയാൽ സൂചനയോടെ വീണ്ടും ശ്രമിക്കാം. ഇന്ത്യൻ സമയം അർധരാത്രിയിൽ അടുത്ത അവസരം ലഭിക്കും.
+Completed|പൂർത്തിയായി
+In progress|തുടരുന്നു
+Come back tomorrow|നാളെ വീണ്ടും വരൂ
+Ready|തയ്യാർ
+Paused|നിർത്തിവച്ചു
+units|യൂണിറ്റുകൾ
+per unit|ഓരോ യൂണിറ്റിലും
+Resume|തുടരുക
+Daily limit|ഇന്നത്തെ അവസരം കഴിഞ്ഞു
+Start practice|പരിശീലനം തുടങ്ങുക
+Leaderboard|റാങ്ക് പട്ടിക
+No published practice yet.|പരിശീലന ചോദ്യങ്ങൾ ഇതുവരെ പ്രസിദ്ധീകരിച്ചിട്ടില്ല.
+Unit|യൂണിറ്റ്
+Practice complete|പരിശീലനം പൂർത്തിയായി
+Try once more|ഒരിക്കൽ കൂടി ശ്രമിക്കൂ
+Check answer|ഉത്തരം പരിശോധിക്കുക
+Correct with hint|സൂചന ഉപയോഗിച്ച് ശരിയാക്കി
+Correct answer|ശരിയായ ഉത്തരം
+Entire topic|മുഴുവൻ പാഠഭാഗം
+Question|ചോദ്യം
+Best first-try score per question from completed units. Ties share a rank.|പൂർത്തിയാക്കിയ യൂണിറ്റുകളിലെ ഓരോ ചോദ്യത്തിന്റെയും മികച്ച ആദ്യശ്രമ മാർക്ക്. തുല്യ മാർക്കിന് ഒരേ റാങ്ക്.
+(You)|(നിങ്ങൾ)
+No completed units yet.|ഇതുവരെ ആരും യൂണിറ്റ് പൂർത്തിയാക്കിയിട്ടില്ല.
+Hint|സൂചന
+Edit answer key|ഉത്തരസൂചിക തിരുത്തുക
+Save answer key|ഉത്തരസൂചിക സൂക്ഷിക്കുക
+Question analysis|ചോദ്യവിശകലനം
+Highest error rate first · Graded online answers only|ഏറ്റവും കൂടുതൽ തെറ്റിയവ ആദ്യം · മൂല്യനിർണയം നടത്തിയ ഓൺലൈൻ ഉത്തരങ്ങൾ മാത്രം
+Add image|ചിത്രം ചേർക്കുക
+Remove image|ചിത്രം നീക്കുക
+Loading image…|ചിത്രം ലോഡ് ചെയ്യുന്നു…
+Retry image|ചിത്രം വീണ്ടും തുറക്കുക
+Correct answer (optional)|ശരിയായ ഉത്തരം (നിർബന്ധമില്ല)
+Topic settings|പാഠഭാഗ ക്രമീകരണം
+Topic|പാഠഭാഗം
+Questions per unit|ഒരു യൂണിറ്റിലെ ചോദ്യങ്ങൾ
+Source material|പഠനസാമഗ്രി
+Use mock paper|മോക്ക് ടെസ്റ്റ് ചോദ്യങ്ങൾ ഉപയോഗിക്കുക
+Add typed questions|ടൈപ്പ് ചെയ്ത ചോദ്യങ്ങൾ ചേർക്കുക
+Import a photo, PDF page or text file|ഫോട്ടോ, പി.ഡി.എഫ്. പേജ് അല്ലെങ്കിൽ ടെക്സ്റ്റ് ഫയൽ ചേർക്കുക
+PDF page|പി.ഡി.എഫ്. പേജ്
+Read into source material|പഠനസാമഗ്രിയിലേക്ക് ചേർക്കുക
+Draft count|ചോദ്യങ്ങളുടെ എണ്ണം
+Extract questions|ചോദ്യങ്ങൾ വേർതിരിക്കുക
+Generate similar questions|സമാന ചോദ്യങ്ങൾ തയ്യാറാക്കുക
+Question bank|ചോദ്യശേഖരം
+Add question|ചോദ്യം ചേർക്കുക
+Save and review|സൂക്ഷിച്ച് പരിശോധിക്കുക
+Pause practice|പരിശീലനം നിർത്തിവയ്ക്കുക
+Approve and publish|അംഗീകരിച്ച് പ്രസിദ്ധീകരിക്കുക
+I checked all questions, answers and hints. Publish these units to students and lock this version.|എല്ലാ ചോദ്യങ്ങളും ഉത്തരങ്ങളും സൂചനകളും പരിശോധിച്ചു. വിദ്യാർഥികൾക്കായി പ്രസിദ്ധീകരിച്ച് ഈ പതിപ്പ് ഉറപ്പിക്കുക.
+Allow Cloudflare AI to process this topic and selected material for drafts. Use permitted material without student information.|ഈ പാഠഭാഗവും തിരഞ്ഞെടുത്ത സാമഗ്രിയും ഉപയോഗിക്കാൻ Cloudflare AI-ന് അനുമതി നൽകുന്നു. കുട്ടികളുടെ വിവരങ്ങളില്ലാത്ത, ഉപയോഗാനുമതിയുള്ള സാമഗ്രികൾ മാത്രം നൽകുക.
 Not yet started|ആരംഭിച്ചിട്ടില്ല
 Attended online|ഓൺലൈനായി എഴുതി
 Attended offline|ഓഫ്‌ലൈനായി എഴുതി

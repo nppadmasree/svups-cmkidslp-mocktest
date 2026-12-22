@@ -1,3 +1,4 @@
+import { practice } from "./practice.js";
 import { complete, score, rankOf, attendance } from "../answers.js";
 const subs = ["Malayalam", "EVS", "GK", "English", "Maths"];
 const check = (x, m = "Access denied") => {
@@ -30,7 +31,7 @@ const clean = (u) => ({
   request: u.request,
   removed: !!u.removed,
 });
-export async function handle(req, db, allowSetup = false) {
+export async function handle(req, db, allowSetup = false, ai) {
   let cookie = "";
   const reply = (data) =>
     Response.json(data, {
@@ -179,6 +180,10 @@ export async function handle(req, db, allowSetup = false) {
     const admin = u.role === "Admin",
       student = u.role === "Student",
       own = "u:" + u.id;
+    if (a?.startsWith("practice"))
+      return reply(
+        await practice({ db, u, b, now, ai, check, subs, users, save, all }),
+      );
     if (a === "editTeacher") {
       check(
         admin &&
@@ -318,17 +323,20 @@ export async function handle(req, db, allowSetup = false) {
       }
     }
     const records =
-      student && ((a === "draft" && b.quick) || a === "clock")
+      a === "diagram" ||
+      (student && ((a === "draft" && b.quick) || a === "clock"))
         ? db
             .prepare("select k,v from records where k in (?,?)")
             .bind("p:" + b.paper, "a:" + b.paper + ":" + u.id)
         : student
           ? db
               .prepare(
-                "select k, case when k like 'a:%' and json_extract(v,'$.id') != ? then json_remove(v,'$.answers') else v end as v from records where k not like 'u:%'",
+                "select k, case when k like 'a:%' and json_extract(v,'$.id') != ? then json_remove(v,'$.answers') else v end as v from records where k glob 'a:*' or k glob 'p:*' or k glob 's:*'",
               )
               .bind(u.id)
-          : db.prepare("select k,v from records where k not like 'u:%'");
+          : db.prepare(
+              "select k,v from records where k glob 'a:*' or k glob 'p:*' or k glob 's:*'",
+            );
     for (const r of (await records.all()).results) all[r.k] = JSON.parse(r.v);
     const effective = (raw) => {
       if (!raw) return raw;
@@ -395,6 +403,45 @@ export async function handle(req, db, allowSetup = false) {
         ? window.opens <= now && now < window.closes
         : paper.status === "Open";
     };
+    if (a === "diagram") {
+      check(
+        p &&
+          !p.archivedAt &&
+          Number.isInteger(b.index) &&
+          p.images?.includes(b.image) &&
+          b.image,
+      );
+      const attempt = all[attemptKey(p, u.id)];
+      check(
+        teach(p.subject) ||
+          (eligible(p) &&
+            (p.status === "Published" ||
+              (attempt?.started && !attempt.restart && !attempt.offline))),
+      );
+      const result = await db
+        .prepare("select v from records where k=?")
+        .bind("i:" + b.image)
+        .all();
+      return reply({ image: JSON.parse(result.results[0].v) });
+    }
+    const validateKeys = (keys, n) =>
+      check(
+        Array.isArray(keys) &&
+          keys.length === n &&
+          keys.every((x) => typeof x === "string" && x.length <= 500),
+        "Check answer key.",
+      );
+    if (a === "keyAnswers") {
+      check(
+        p &&
+          teach(p.subject) &&
+          !p.archivedAt &&
+          JSON.stringify(p.q) === JSON.stringify(b.q) &&
+          JSON.stringify(p.keyAnswers || []) === JSON.stringify(b.previous),
+      );
+      validateKeys(b.keys, p.q.length);
+      await save(pk, { ...all[pk], keyAnswers: b.keys });
+    }
     const checkTime = () =>
       check(
         Number.isSafeInteger(b.opens) &&
@@ -601,11 +648,45 @@ export async function handle(req, db, allowSetup = false) {
           ),
         "Use 1–20 questions, each up to 3,000 characters.",
       );
+      const extras =
+        b.extras ??
+        b.q.map((_, i) => ({
+          image: current?.images?.[i],
+          answer: current?.keyAnswers?.[i],
+        }));
+      check(Array.isArray(extras) && extras.length === b.q.length);
+      const keyAnswers = extras.map((x) => x?.answer ?? "");
+      validateKeys(keyAnswers, b.q.length);
+      const images = [];
+      for (const item of extras) {
+        const image = item?.image;
+        if (!image || current?.images?.includes(image)) {
+          images.push(image || null);
+          continue;
+        }
+        check(
+          typeof image === "string" &&
+            image.length < 300000 &&
+            /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(image),
+          "Choose a smaller picture.",
+        );
+        const ref = crypto.randomUUID();
+        await save("i:" + ref, image);
+        images.push(ref);
+      }
       await save(
         k,
         current?.status === "Scheduled"
-          ? { ...current, q: b.q, roster: enrolled() }
-          : { uid, sid, subject: b.subject, q: b.q, status: "Draft" },
+          ? { ...current, images, keyAnswers, q: b.q, roster: enrolled() }
+          : {
+              uid,
+              sid,
+              subject: b.subject,
+              images,
+              keyAnswers,
+              q: b.q,
+              status: "Draft",
+            },
       );
     }
     const attempts = () =>
@@ -621,6 +702,8 @@ export async function handle(req, db, allowSetup = false) {
           sid: p.sid,
           subject: p.subject,
           q: p.q,
+          images: p.images,
+          keyAnswers: p.keyAnswers,
           status: "Draft",
         });
       } else {
@@ -800,6 +883,12 @@ export async function handle(req, db, allowSetup = false) {
           opens: window?.opens ?? x.opens,
           closes: window?.closes ?? x.closes,
           published: x.published,
+          images:
+            status === "Published" ||
+            (ownAttempt?.started && !ownAttempt.restart && !ownAttempt.offline)
+              ? x.images
+              : undefined,
+          keyAnswers: status === "Published" ? x.keyAnswers : undefined,
           q: x.q,
         };
       })

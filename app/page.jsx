@@ -1,4 +1,7 @@
 "use client";
+import { BookOpenCheck } from "lucide-react";
+import { Practice, Reminder } from "./Practice";
+import { Diagram, Attachment, Analysis } from "./Review";
 import { Participation, Tag, Highlights } from "./Participation";
 import { answered, complete, score, graded, attendance } from "./answers.js";
 import {
@@ -325,6 +328,7 @@ export default function Home() {
     [pid, I] = useState(""),
     [sid, J] = useState(""),
     [subject, B] = useState(""),
+    [extras, setExtras] = useState([]),
     [text, T] = useState(""),
     [msg, M] = useState(""),
     [busy, W] = useState(false),
@@ -419,7 +423,25 @@ export default function Home() {
           D(data);
           return;
         }
-        D(data);
+        // Keep a stable tree on an unchanged attendance poll, including open forms.
+        const { now: before, ...oldData } = d,
+          { now: after, ...newData } = data;
+        const crossed = (n) => before < n && n <= after;
+        if (
+          JSON.stringify(oldData) !== JSON.stringify(newData) ||
+          rows.some(
+            (r) =>
+              crossed(r.restart?.closes) ||
+              crossed(r.restart?.opens) ||
+              crossed(r.until),
+          ) ||
+          papers.some((y) =>
+            Object.values(y.slots || {}).some(
+              (w) => crossed(w.opens) || crossed(w.closes),
+            ),
+          )
+        )
+          D(data);
         if (page === "Paper" && !data.papers.some((x) => x.uid === pid))
           go("Papers");
       } catch {
@@ -538,6 +560,13 @@ export default function Home() {
   function edit(s) {
     go("Editor");
     B(s);
+    const current = group.find((x) => x.subject === s);
+    setExtras(
+      current?.q.map((_, i) => ({
+        image: current.images?.[i],
+        answer: current.keyAnswers?.[i],
+      })) || [],
+    );
     original.current = group.find((x) => x.subject === s)?.uid ?? null;
     T(
       group
@@ -609,6 +638,7 @@ export default function Home() {
   const nav = [
     ["Papers", ClipboardList],
     ["Progress", ChartColumn],
+    ["Practice", BookOpenCheck],
     ...(student
       ? []
       : [
@@ -846,6 +876,13 @@ export default function Home() {
                 title={title}
                 name={name}
                 run={run}
+              />
+            )}
+            {student && page === "Papers" && <Reminder key={u.id} go={go} />}
+            {page === "Practice" && (
+              <Practice
+                key={u.id}
+                {...{ student, subs, papers, title, role: u.role }}
               />
             )}
             {student && ["Papers", "Progress"].includes(page) && (
@@ -1092,17 +1129,35 @@ export default function Home() {
                     <p className="pre">
                       {i + 1}. {x}
                     </p>
+                    <Attachment
+                      paper={original.current}
+                      i={i}
+                      value={extras[i] || {}}
+                      update={(patch) =>
+                        setExtras((old) => {
+                          const n = old.slice();
+                          n[i] = { ...n[i], ...patch };
+                          return n;
+                        })
+                      }
+                    />
                     {admin && (
                       <button
                         className="remove-login"
-                        onClick={() =>
+                        onClick={() => {
+                          setExtras((old) =>
+                            Array.from(
+                              { length: questions.length },
+                              (_, j) => old[j],
+                            ).filter((_, j) => j !== i),
+                          );
                           T(
                             questions
                               .filter((_, j) => j !== i)
                               .map((q, j) => j + 1 + ". " + q)
                               .join("\n"),
-                          )
-                        }
+                          );
+                        }}
                       >
                         {t("Remove question")}
                       </button>
@@ -1120,6 +1175,7 @@ export default function Home() {
                         "paper",
                         {
                           q: questions,
+                          extras: questions.map((_, i) => extras[i] || {}),
                           subject,
                           series: active,
                           original: original.current,
@@ -1238,6 +1294,7 @@ export default function Home() {
                             <h3 className="pre">
                               {i + 1}. {q}
                             </h3>
+                            <Diagram p={p} i={i} />
                             {timer.live ? (
                               <textarea
                                 required
@@ -1263,7 +1320,20 @@ export default function Home() {
                               </p>
                             )}
                             {mine?.m && (
-                              <b>{mine.m[i] ? t("✓ Correct") : t("✗ Wrong")}</b>
+                              <div
+                                className={
+                                  mine.m[i] ? "rightMark" : "wrongMark"
+                                }
+                              >
+                                <b>
+                                  {mine.m[i] ? t("✓ Correct") : t("✗ Wrong")}
+                                </b>
+                                {p.keyAnswers?.[i] && (
+                                  <p>
+                                    {t("Correct answer")} · {p.keyAnswers[i]}
+                                  </p>
+                                )}
+                              </div>
                             )}
                           </section>
                         ),
@@ -1338,6 +1408,11 @@ export default function Home() {
                         run={run}
                       />
                     )}
+                    <Analysis
+                      {...{ p, list, name }}
+                      title={title(p)}
+                      run={run}
+                    />
                     {p.canEdit && (
                       <button className="soft" onClick={() => edit(p.subject)}>
                         {t(p.q.length ? "Edit draft" : "Add questions")}
@@ -1405,6 +1480,7 @@ export default function Home() {
                         p.q.map((q, i) => (
                           <p className="pre" key={i}>
                             {i + 1}. {q}
+                            <Diagram p={p} i={i} />
                           </p>
                         ))
                       ) : (
@@ -1447,6 +1523,7 @@ export default function Home() {
                               {i + 1}. {q}
                             </h3>
                             <p className="pre">
+                              <Diagram p={p} i={i} />
                               {entry.answers[i] || t("No answer")}
                             </p>
                             <div className="choices">

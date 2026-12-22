@@ -55,6 +55,6 @@ export default {
         );
       }
     }
-    return handle(req, env.DB);
+    return handle(req, env.DB, false, env.AI);
   },
 };
