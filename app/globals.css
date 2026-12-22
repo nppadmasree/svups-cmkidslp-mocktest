@@ -1120,3 +1120,23 @@ button:disabled {
 @media (max-width: 540px) {
   .exam-count { width: 100%; }
 }
+.paper-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #e6eff1;
+  border-radius: 14px;
+  padding: 5px;
+  gap: 4px;
+  margin: 12px 0 18px;
+}
+.paper-tabs button {
+  background: transparent;
+  color: var(--muted);
+  padding: 12px 4px;
+  font-size: clamp(14px, 3.8vw, 16px);
+}
+.paper-tabs button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+  box-shadow: 0 2px 5px #12364a20;
+}

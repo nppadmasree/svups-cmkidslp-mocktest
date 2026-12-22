@@ -3,7 +3,7 @@ import { BookOpenCheck } from "lucide-react";
 import { Practice, Reminder } from "./Practice";
 import { Diagram, Attachment, Analysis } from "./Review";
 import { Participation, Tag, Highlights } from "./Participation";
-import { answered, complete, score, graded, attendance } from "./answers.js";
+import { answered, complete, score, graded, attendance, studentPapers } from "./answers.js";
 import {
   Upcoming,
   Schedule,
@@ -326,6 +326,7 @@ export default function Home() {
     [setup, S] = useState(false),
     [help, H] = useState(false),
     [page, P] = useState("Papers"),
+    [history, setHistory] = useState(false),
     [pid, I] = useState(""),
     [sid, J] = useState(""),
     [subject, B] = useState(""),
@@ -398,6 +399,7 @@ export default function Home() {
   const saving = timer.live && timer.status && timer.status !== "Saved";
   function go(s) {
     generation.current++;
+    if (s === "Papers" && page !== "Paper") setHistory(false);
     P(s);
     M("");
     I("");
@@ -504,6 +506,7 @@ export default function Home() {
       if (!data.user || action === "login" || action === "setup") {
         go("Papers");
         S(false);
+        setHistory(false);
         J("");
         T("");
         A([]);
@@ -650,6 +653,8 @@ export default function Home() {
     ["Password", LockKeyhole],
   ];
   const show = page === "Paper" || page === "Editor" ? "Papers" : page;
+  const schedule = student && page === "Papers" ? studentPapers(papers,d.now) : null;
+  const visiblePapers = schedule?.[history ? "previous" : "current"] || [];
   const ready =
     group.length === 5 && group.every((y) => y.status === "Published");
   const totalSet = [...new Set(group.flatMap((y) => y.roster || []))];
@@ -879,20 +884,15 @@ export default function Home() {
                 run={run}
               />
             )}
-            {student && page === "Papers" && (
-              <>
-                <Upcoming exams={d.upcoming || []} serverNow={d.now} receivedAt={timer.receivedAt}
-                  refresh={() => run("poll")} />
-                {papers.filter(x => x.status === "Open" && x.sid !== active &&
-                  !rows.some(r => r.paper === x.uid && (r.sent || r.incomplete)))
-                  .map(x => <section className="line" key={x.uid}>
-                    <h2>{title(x)}</h2>
-                    <button onClick={() => open(x)}>
-                      {t(running(x, u.id) ? "Resume test" : "Take test")}
-                    </button>
-                  </section>)}
-                <Reminder key={u.id} go={go} />
-              </>
+            {schedule && (
+              <div className="paper-tabs" role="group" aria-label={t("My mock tests")}>
+                <button aria-pressed={!history} onClick={()=>setHistory(false)}>{t("Current Exam")}</button>
+                <button aria-pressed={history} onClick={()=>setHistory(true)}>{t("Previous Results")}</button>
+              </div>
+            )}
+            {schedule && !history && (
+              <Upcoming exams={d.upcoming || []} serverNow={d.now} receivedAt={timer.receivedAt}
+                refresh={() => run("poll")} />
             )}
             {page === "Practice" && (
               <Practice
@@ -900,17 +900,15 @@ export default function Home() {
                 {...{ student, subs, papers, title, role: u.role }}
               />
             )}
-            {student && ["Papers", "Progress"].includes(page) && (
+            {student && page === "Progress" && (
               <Highlights {...{ papers, rows, title }} />
             )}
             {page === "Papers" && (
               <>
-                <div className="line">
-                  <h1>
-                    {student ? t("My mock tests") : t("Mock test papers")}
-                  </h1>
+                {!student && <div className="line">
+                  <h1>{t("Mock test papers")}</h1>
                   {series.length > 0 && selector}
-                </div>
+                </div>}
                 {admin && (
                   <section>
                     <Form
@@ -957,28 +955,22 @@ export default function Home() {
                     run={run}
                   />
                 )}
-                {!series.length && !d.upcoming?.length && (
+                {student && !visiblePapers.length && (history || !d.upcoming?.length) && (
                   <section>
-                    {admin
-                      ? t(
-                          "Create a series and add students in Accounts before opening the first paper.",
-                        )
-                      : student
-                        ? t(
-                            "Your exam countdown appears 30 minutes before the scheduled start.",
-                          )
-                        : t("Ask the school admin to create a series.")}
+                    <h2>{t(history ? "No previous results yet" : "No exam open right now")}</h2>
+                    {!history && <p>{t("Your exam countdown appears 30 minutes before the scheduled start.")}</p>}
                   </section>
                 )}
-                {series.length > 0 &&
-                  subs.map((s) => {
-                    let x = group.find((y) => y.subject === s),
-                      z = x && attempt(x, u.id);
-                    if (student && !x) return null;
+                {!student && !series.length && (
+                  <section>{t(admin ? "Create a series and add students in Accounts before opening the first paper." : "Ask the school admin to create a series.")}</section>
+                )}
+                {(student ? visiblePapers : series.length ? subs.map(s=>group.find(y=>y.subject===s)) : []).map((x,index) => {
+                    const s = x?.subject ?? subs[index], z = x && attempt(x,u.id);
                     return (
-                      <section key={s} className="line">
+                      <section key={student ? x.uid : s} className="line">
                         <div>
                           <h2>{t(s)}</h2>
+                          {student && <small>{seriesName(x.sid)}</small>}
                           <p>
                             {x
                               ? (x.count || x.q.length) +
@@ -1069,6 +1061,8 @@ export default function Home() {
                       </section>
                     );
                   })}
+                {student && !history && <Reminder key={u.id} go={go} />}
+                {student && history && <Highlights {...{papers,rows,title}} />}
               </>
             )}
             {page === "Papers" && admin && archived.length > 0 && (
@@ -1230,7 +1224,7 @@ export default function Home() {
                     className="soft"
                     onClick={() => go("Papers")}
                   >
-                    {t("Back to papers")}
+                    {t(student && history ? "Previous Results" : "Back to papers")}
                   </button>
                 </div>
                 {timer.live && (

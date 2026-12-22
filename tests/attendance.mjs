@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { handle } from "../app/api/service.js";
-import { attendance, rankOf } from "../app/answers.js";
+import { attendance, rankOf, studentPapers } from "../app/answers.js";
 import { readFileSync } from "node:fs";
 const store = new DatabaseSync(":memory:");
 store.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
@@ -379,3 +379,12 @@ assert.deepEqual(entered.papers.find(x=>x.uid===maths.uid).q,["Hidden question"]
 now=evening+1800000;
 assert.deepEqual((await api("two","load")).upcoming,[{subject:"Maths",opens:evening+3600000}]);
 console.log("IST countdown, early access lock, delayed entry and individual times passed");
+const today = { uid: "today", sid: "older", status: "Open", opens: evening };
+const last = { uid: "last", sid: "latest", status: "Published", opens: evening - 86400000 };
+const waitingPaper = { uid: "pending", status: "Closed", opens: evening - 7200000 };
+const assigned = { uid: "later", status: "Scheduled", opens: evening + 3600000 };
+const viewTabs = studentPapers([last, waitingPaper, assigned, today], evening);
+assert.deepEqual(viewTabs.current, [today, waitingPaper]);
+assert.deepEqual(viewTabs.previous, [last]);
+assert.deepEqual(studentPapers([waitingPaper], evening + 4 * 3600000).previous, [waitingPaper]);
+console.log("Student tabs across series and IST midnight passed");

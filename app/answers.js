@@ -33,3 +33,18 @@ export function attendance(p, x, id, now) {
     return "Not yet started";
   return "Absent";
 }
+
+// The student schedule spans every series. Use the school day even abroad.
+export function studentPapers(papers, now) {
+  const day = (time) => Math.floor((time + 19800000) / 86400000);
+  const current = [], previous = [];
+  for (const p of papers) {
+    if (p.status === "Scheduled") continue; // The server sends a separate countdown.
+    if (p.status === "Open" ||
+        (p.status === "Closed" && day(p.opens) === day(now))) current.push(p);
+    else previous.push(p);
+  }
+  current.sort((a,b) => Number(b.status === "Open") - Number(a.status === "Open") || a.opens - b.opens);
+  previous.sort((a,b) => (b.opens || b.published || 0) - (a.opens || a.published || 0));
+  return {current, previous};
+}

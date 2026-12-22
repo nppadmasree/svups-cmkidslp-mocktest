@@ -158,6 +158,10 @@ Individual slot|പ്രത്യേക സമയം
 Active timers|പരീക്ഷ എഴുതുന്നവർ
 Your exam countdown appears 30 minutes before the scheduled start.|പരീക്ഷ തുടങ്ങുന്നതിന് 30 മിനിറ്റ് മുമ്പ് ശേഷിക്കുന്ന സമയം ഇവിടെ കാണാം.
 Upcoming exam|വരാനിരിക്കുന്ന പരീക്ഷ
+Current Exam|നിലവിലെ പരീക്ഷ
+Previous Results|മുൻ ഫലങ്ങൾ
+No previous results yet|മുൻ പരീക്ഷാഫലങ്ങൾ ലഭ്യമല്ല
+No exam open right now|ഇപ്പോൾ പരീക്ഷയില്ല
 Starts in|തുടങ്ങാൻ ബാക്കി
 Checking availability…|പരീക്ഷ ലഭ്യമാണോ എന്ന് പരിശോധിക്കുന്നു…
 Teachers|അധ്യാപകർ
