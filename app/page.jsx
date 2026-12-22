@@ -3,7 +3,14 @@ import { BookOpenCheck } from "lucide-react";
 import { Practice, Reminder } from "./Practice";
 import { Diagram, Attachment, Analysis } from "./Review";
 import { Participation, Tag, Highlights } from "./Participation";
-import { answered, complete, score, graded, attendance, studentPapers } from "./answers.js";
+import {
+  answered,
+  complete,
+  score,
+  graded,
+  attendance,
+  studentPapers,
+} from "./answers.js";
 import {
   Upcoming,
   Schedule,
@@ -314,7 +321,7 @@ function Ranks({ rows, headers, title }) {
       />
       <p>
         {t(
-          "Equal scores share a rank. Absent or incomplete entries are unranked.",
+          "Equal scores share a rank. Absent and unmarked entries are unranked.",
         )}
       </p>
     </section>
@@ -364,7 +371,7 @@ export default function Home() {
   const seriesName = (id) => series.find((s) => s.uid === id)?.seriesName;
   const p = papers.find((x) => x.uid === pid),
     mine = rows.find((x) => x.paper === pid && x.id === u?.id),
-    list = rows.filter((x) => x.paper === pid && x.sent);
+    list = rows.filter((x) => x.paper === pid && (x.sent || x.incomplete));
   const running = (x, id) =>
     rows.some(
       (y) =>
@@ -377,7 +384,8 @@ export default function Home() {
 
   const unfinished = (paper, id) =>
     rows.some((y) => y.paper === paper.uid && y.id === id && y.incomplete);
-  const missingLabel = (paper, id) => t("Absent");
+  const missingLabel = (paper, id) =>
+    t(unfinished(paper, id) ? "Incomplete" : "Absent");
   const firstBlank = p?.q.findIndex((_, i) => !answered(answers[i])) ?? -1;
   const doneCount = p?.q.filter((_, i) => answered(answers[i])).length || 0;
   const active = sid || series[0]?.uid,
@@ -541,7 +549,7 @@ export default function Home() {
       if (
         confirm(
           t(
-            "Start your 30-minute timer now? Answer every question in order. Only completed tests are submitted when time runs out.",
+            "Start your 30-minute timer? Unfinished tests get 10 extra minutes automatically. Saved answers go to your teacher when time runs out.",
           ),
         )
       )
@@ -653,7 +661,8 @@ export default function Home() {
     ["Password", LockKeyhole],
   ];
   const show = page === "Paper" || page === "Editor" ? "Papers" : page;
-  const schedule = student && page === "Papers" ? studentPapers(papers,d.now) : null;
+  const schedule =
+    student && page === "Papers" ? studentPapers(papers, d.now) : null;
   const visiblePapers = schedule?.[history ? "previous" : "current"] || [];
   const ready =
     group.length === 5 && group.every((y) => y.status === "Published");
@@ -683,9 +692,11 @@ export default function Home() {
     ];
   };
   const entry = selected && list.find((y) => y.id === selected && !y.offline);
+  const canMark =
+    p?.status !== "Published" || (entry?.incomplete && !entry.sent);
   const monitor = (x) => (
     <Participation
-      key={x.uid}
+      key={"monitor:" + x.uid}
       p={x}
       {...{ rows, run, name, title, people }}
       now={d.now}
@@ -885,14 +896,29 @@ export default function Home() {
               />
             )}
             {schedule && (
-              <div className="paper-tabs" role="group" aria-label={t("My mock tests")}>
-                <button aria-pressed={!history} onClick={()=>setHistory(false)}>{t("Current Exam")}</button>
-                <button aria-pressed={history} onClick={()=>setHistory(true)}>{t("Previous Results")}</button>
+              <div
+                className="paper-tabs"
+                role="group"
+                aria-label={t("My mock tests")}
+              >
+                <button
+                  aria-pressed={!history}
+                  onClick={() => setHistory(false)}
+                >
+                  {t("Current Exam")}
+                </button>
+                <button aria-pressed={history} onClick={() => setHistory(true)}>
+                  {t("Previous Results")}
+                </button>
               </div>
             )}
             {schedule && !history && (
-              <Upcoming exams={d.upcoming || []} serverNow={d.now} receivedAt={timer.receivedAt}
-                refresh={() => run("poll")} />
+              <Upcoming
+                exams={d.upcoming || []}
+                serverNow={d.now}
+                receivedAt={timer.receivedAt}
+                refresh={() => run("poll")}
+              />
             )}
             {page === "Practice" && (
               <Practice
@@ -905,10 +931,12 @@ export default function Home() {
             )}
             {page === "Papers" && (
               <>
-                {!student && <div className="line">
-                  <h1>{t("Mock test papers")}</h1>
-                  {series.length > 0 && selector}
-                </div>}
+                {!student && (
+                  <div className="line">
+                    <h1>{t("Mock test papers")}</h1>
+                    {series.length > 0 && selector}
+                  </div>
+                )}
                 {admin && (
                   <section>
                     <Form
@@ -955,114 +983,141 @@ export default function Home() {
                     run={run}
                   />
                 )}
-                {student && !visiblePapers.length && (history || !d.upcoming?.length) && (
+                {student &&
+                  !visiblePapers.length &&
+                  (history || !d.upcoming?.length) && (
+                    <section>
+                      <h2>
+                        {t(
+                          history
+                            ? "No previous results yet"
+                            : "No exam open right now",
+                        )}
+                      </h2>
+                      {!history && (
+                        <p>
+                          {t(
+                            "Your exam countdown appears 30 minutes before the scheduled start.",
+                          )}
+                        </p>
+                      )}
+                    </section>
+                  )}
+                {!student && !series.length && (
                   <section>
-                    <h2>{t(history ? "No previous results yet" : "No exam open right now")}</h2>
-                    {!history && <p>{t("Your exam countdown appears 30 minutes before the scheduled start.")}</p>}
+                    {t(
+                      admin
+                        ? "Create a series and add students in Accounts before opening the first paper."
+                        : "Ask the school admin to create a series.",
+                    )}
                   </section>
                 )}
-                {!student && !series.length && (
-                  <section>{t(admin ? "Create a series and add students in Accounts before opening the first paper." : "Ask the school admin to create a series.")}</section>
-                )}
-                {(student ? visiblePapers : series.length ? subs.map(s=>group.find(y=>y.subject===s)) : []).map((x,index) => {
-                    const s = x?.subject ?? subs[index], z = x && attempt(x,u.id);
-                    return (
-                      <section key={student ? x.uid : s} className="line">
-                        <div>
-                          <h2>{t(s)}</h2>
-                          {student && <small>{seriesName(x.sid)}</small>}
+                {(student
+                  ? visiblePapers
+                  : series.length
+                    ? subs.map((s) => group.find((y) => y.subject === s))
+                    : []
+                ).map((x, index) => {
+                  const s = x?.subject ?? subs[index],
+                    z = x && attempt(x, u.id);
+                  return (
+                    <section key={student ? x.uid : s} className="line">
+                      <div>
+                        <h2>{t(s)}</h2>
+                        {student && <small>{seriesName(x.sid)}</small>}
+                        <p>
+                          {x
+                            ? (x.count || x.q.length) +
+                              t(" questions · ") +
+                              (student &&
+                              unfinished(x, u.id) &&
+                              (x.status !== "Published" || !z)
+                                ? t("Incomplete")
+                                : student && x.status === "Published"
+                                  ? z
+                                    ? score(z) + t(" marks")
+                                    : t("Absent")
+                                  : student && z
+                                    ? t("Submitted · Awaiting result")
+                                    : t(x.status))
+                            : t("No paper yet")}
+                        </p>
+                        {x && !student && !x.q.length && (
+                          <strong>{t("Questions needed")}</strong>
+                        )}
+                        {student && x?.restart && (
+                          <strong>
+                            {t("Your timer was reset. Open the paper again.")}
+                          </strong>
+                        )}
+                        {student && z?.offline && (
+                          <Tag status="Attended offline" />
+                        )}
+                        {x?.closes && (
                           <p>
-                            {x
-                              ? (x.count || x.q.length) +
-                                t(" questions · ") +
-                                (student &&
-                                unfinished(x, u.id) &&
-                                x.status !== "Published"
-                                  ? t("Incomplete")
-                                  : student && x.status === "Published"
-                                    ? z
-                                      ? score(z) + t(" marks")
-                                      : t("Absent")
-                                    : student && z
-                                      ? t("Submitted · Awaiting result")
-                                      : t(x.status))
-                              : t("No paper yet")}
+                            {t("Entry window")} · {timeIST(x.opens)} –{" "}
+                            {timeIST(x.closes)}
+                            {t(" IST")}
                           </p>
-                          {x && !student && !x.q.length && (
-                            <strong>{t("Questions needed")}</strong>
-                          )}
-                          {student && x?.restart && (
-                            <strong>
-                              {t("Your timer was reset. Open the paper again.")}
-                            </strong>
-                          )}
-                          {student && z?.offline && (
-                            <Tag status="Attended offline" />
-                          )}
-                          {x?.closes && (
+                        )}
+                        {student &&
+                          x?.status === "Open" &&
+                          !z &&
+                          !unfinished(x, u.id) && (
                             <p>
-                              {t("Entry window")} · {timeIST(x.opens)} –{" "}
-                              {timeIST(x.closes)}
-                              {t(" IST")}
+                              {t("30 minutes from starting")} ·{" "}
+                              {t("Autosave on")}
                             </p>
                           )}
-                          {student &&
-                            x?.status === "Open" &&
-                            !z &&
-                            !unfinished(x, u.id) && (
-                              <p>
-                                {t("30 minutes from starting")} ·{" "}
-                                {t("Autosave on")}
-                              </p>
-                            )}
-                        </div>
-                        <div className="line">
-                          {(!x || x.status === "Draft" || x.canEdit) && (
-                            <button className="soft" onClick={() => edit(s)}>
-                              {x?.q.length
-                                ? t("Edit draft")
-                                : t("Add questions")}
-                            </button>
-                          )}
-                          {x && (
-                            <button
-                              disabled={student && x.status === "Scheduled"}
-                              onClick={() => open(x)}
-                            >
-                              {student
-                                ? unfinished(x, u.id)
-                                  ? t("View paper")
-                                  : x.status === "Published"
-                                    ? t("View result")
-                                    : z
-                                      ? t("View submission")
-                                      : x.status === "Scheduled"
-                                        ? t("Upcoming")
-                                        : x.status === "Open"
-                                          ? rows.some(
-                                              (r) =>
-                                                r.paper === x.uid && r.started,
-                                            )
-                                            ? t("Resume test")
-                                            : t("Take test")
-                                          : t("View paper")
-                                : t("Manage paper")}
-                            </button>
-                          )}
-                          {admin && x && (
-                            <button
-                              className="remove-login"
-                              onClick={() => removePaper(x)}
-                            >
-                              {t("Remove trial paper")}
-                            </button>
-                          )}
-                        </div>
-                      </section>
-                    );
-                  })}
+                      </div>
+                      <div className="line">
+                        {(!x || x.status === "Draft" || x.canEdit) && (
+                          <button className="soft" onClick={() => edit(s)}>
+                            {x?.q.length ? t("Edit draft") : t("Add questions")}
+                          </button>
+                        )}
+                        {x && (
+                          <button
+                            disabled={student && x.status === "Scheduled"}
+                            onClick={() => open(x)}
+                          >
+                            {student
+                              ? unfinished(x, u.id) &&
+                                (x.status !== "Published" || !z)
+                                ? t("View paper")
+                                : x.status === "Published"
+                                  ? t("View result")
+                                  : z
+                                    ? t("View submission")
+                                    : x.status === "Scheduled"
+                                      ? t("Upcoming")
+                                      : x.status === "Open"
+                                        ? rows.some(
+                                            (r) =>
+                                              r.paper === x.uid && r.started,
+                                          )
+                                          ? t("Resume test")
+                                          : t("Take test")
+                                        : t("View paper")
+                              : t("Manage paper")}
+                          </button>
+                        )}
+                        {admin && x && (
+                          <button
+                            className="remove-login"
+                            onClick={() => removePaper(x)}
+                          >
+                            {t("Remove trial paper")}
+                          </button>
+                        )}
+                      </div>
+                    </section>
+                  );
+                })}
                 {student && !history && <Reminder key={u.id} go={go} />}
-                {student && history && <Highlights {...{papers,rows,title}} />}
+                {student && history && (
+                  <Highlights {...{ papers, rows, title }} />
+                )}
               </>
             )}
             {page === "Papers" && admin && archived.length > 0 && (
@@ -1224,7 +1279,11 @@ export default function Home() {
                     className="soft"
                     onClick={() => go("Papers")}
                   >
-                    {t(student && history ? "Previous Results" : "Back to papers")}
+                    {t(
+                      student && history
+                        ? "Previous Results"
+                        : "Back to papers",
+                    )}
                   </button>
                 </div>
                 {timer.live && (
@@ -1241,7 +1300,8 @@ export default function Home() {
                   <>
                     <section>
                       <h2>
-                        {mine?.incomplete && p.status !== "Published"
+                        {mine?.incomplete &&
+                        (!mine.sent || p.status !== "Published")
                           ? t("Incomplete")
                           : p.status === "Published"
                             ? mine?.sent
@@ -1265,7 +1325,7 @@ export default function Home() {
                       {mine?.incomplete && (
                         <p>
                           {t(
-                            "Time ended before all questions were answered. This attempt is not ranked.",
+                            "Time ended. Your saved answers are available to your teacher.",
                           )}
                         </p>
                       )}
@@ -1394,22 +1454,6 @@ export default function Home() {
                   </>
                 ) : (
                   <>
-                    {rows.some((x) => x.paper === pid && running(p, x.id)) && (
-                      <section>
-                        <h2>{t("Active timers")}</h2>
-                        {rows
-                          .filter((x) => x.paper === pid && running(p, x.id))
-                          .map((x) => (
-                            <p key={x.id}>
-                              {name(x.id)} · {t("Deadline")} {timeIST(x.until)}{" "}
-                              IST{" "}
-                              {x.extra === "approved"
-                                ? " · " + t("10 minutes added")
-                                : ""}
-                            </p>
-                          ))}
-                      </section>
-                    )}
                     {p.canEdit && (
                       <Schedule
                         key={p.uid + ":" + p.opens + ":" + p.closes}
@@ -1427,17 +1471,32 @@ export default function Home() {
                         {t(p.q.length ? "Edit draft" : "Add questions")}
                       </button>
                     )}
-                    {!!p.q.length && p.roster && monitor(p)}
+                    {!!p.q.length && p.roster && (
+                      <details
+                        className="live-panel"
+                        key={"attendance:" + p.uid}
+                      >
+                        <summary>
+                          {t("Attendance")} · {t("Writing")}{" "}
+                          {
+                            rows.filter(
+                              (x) => x.paper === pid && running(p, x.id),
+                            ).length
+                          }
+                        </summary>
+                        {monitor(p)}
+                      </details>
+                    )}
                     {!!p.q.length && p.roster && p.status !== "Published" && (
                       <Individual
-                        key={p.uid}
+                        key={"individual:" + p.uid}
                         p={p}
                         students={students}
                         rows={rows}
                         run={run}
                       />
                     )}
-                    <section>
+                    <section className="submission-list">
                       <div className="line">
                         <h2>
                           {t(p.status)} ·{" "}
@@ -1496,7 +1555,16 @@ export default function Home() {
                         <Table
                           titles={["Student", "Score", "Review"]}
                           rows={list.map((x) => [
-                            name(x.id),
+                            <>
+                              {name(x.id)}
+                              {x.incomplete && (
+                                <small>
+                                  {t("Incomplete")} ·{" "}
+                                  {x.answers.filter(answered).length}/
+                                  {p.q.length} {t("answered")}
+                                </small>
+                              )}
+                            </>,
                             graded(x)
                               ? score(x) + " / " + p.q.length
                               : t("Pending"),
@@ -1506,7 +1574,13 @@ export default function Home() {
                               <button
                                 onClick={() => {
                                   L(x.id);
-                                  K(x.m || p.q.map(() => null));
+                                  K(
+                                    p.q.map((_, i) =>
+                                      answered(x.answers[i])
+                                        ? (x.m?.[i] ?? null)
+                                        : false,
+                                    ),
+                                  );
                                   requestAnimationFrame(() =>
                                     document
                                       .querySelector(".marking")
@@ -1514,7 +1588,7 @@ export default function Home() {
                                   );
                                 }}
                               >
-                                {p.status === "Published"
+                                {p.status === "Published" && x.sent
                                   ? t("View")
                                   : t("Mark answers")}
                               </button>
@@ -1538,7 +1612,9 @@ export default function Home() {
                             <div className="choices">
                               {[true, false].map((v) => (
                                 <button
-                                  disabled={p.status === "Published"}
+                                  disabled={
+                                    !canMark || !answered(entry.answers[i])
+                                  }
                                   key={String(v)}
                                   className={
                                     marks[i] === v ? (v ? "yes" : "no") : "soft"
@@ -1554,19 +1630,38 @@ export default function Home() {
                             </div>
                           </div>
                         ))}
-                        {p.status !== "Published" && (
+                        {canMark && (
                           <button
-                            onClick={() =>
+                            onClick={() => {
+                              const confirmPublished = p.status === "Published";
+                              if (
+                                confirmPublished &&
+                                !confirm(
+                                  t(
+                                    "This updates published results and ranks.",
+                                  ),
+                                )
+                              )
+                                return;
                               run(
                                 "mark",
-                                { paper: pid, id: selected, m: marks },
+                                {
+                                  paper: pid,
+                                  id: selected,
+                                  m: marks,
+                                  confirmPublished,
+                                },
                                 "Marks saved",
                                 () => {
                                   L("");
-                                  window.scrollTo(0, 0);
+                                  requestAnimationFrame(() =>
+                                    document
+                                      .querySelector(".submission-list")
+                                      ?.scrollIntoView({ block: "start" }),
+                                  );
                                 },
-                              )
-                            }
+                              );
+                            }}
                           >
                             {t("Save marks · ")}
                             {marks.filter((x) => x !== null).length} /{" "}

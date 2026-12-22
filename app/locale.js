@@ -4,6 +4,14 @@ export const useT = () => useContext(Locale);
 const words = Object.fromEntries(
   `Student|വിദ്യാർഥി
 Writing|എഴുതുന്നു
+If you have unanswered questions at 30 minutes, you get 10 more minutes automatically.|30 മിനിറ്റിൽ എല്ലാ ചോദ്യങ്ങൾക്കും ഉത്തരം നൽകിയില്ലെങ്കിൽ 10 മിനിറ്റ് കൂടി തനിയെ ലഭിക്കും.
+Automatic 10 minutes added|10 മിനിറ്റ് കൂടി തനിയെ ലഭിച്ചു
+The first 10 minutes are automatic.|ആദ്യത്തെ 10 മിനിറ്റ് അധികസമയം തനിയെ ലഭിക്കും.
+Start your 30-minute timer? Unfinished tests get 10 extra minutes automatically. Saved answers go to your teacher when time runs out.|30 മിനിറ്റ് പരീക്ഷ തുടങ്ങട്ടെ? പൂർത്തിയായില്ലെങ്കിൽ 10 മിനിറ്റ് കൂടി തനിയെ ലഭിക്കും. സമയം തീരുമ്പോൾ സൂക്ഷിച്ച ഉത്തരങ്ങൾ അധ്യാപകന് ലഭിക്കും.
+Time ended. Your saved answers are available to your teacher.|സമയം കഴിഞ്ഞു. സൂക്ഷിച്ച ഉത്തരങ്ങൾ അധ്യാപകന് ലഭ്യമാണ്.
+Students who never started are absent. Review incomplete attempts under Manage paper.|പരീക്ഷ തുടങ്ങാത്തവരെയാണ് ഹാജരാകാത്തവരായി കണക്കാക്കുന്നത്. പൂർത്തിയാകാത്ത ഉത്തരങ്ങൾ പരീക്ഷാ നടത്തിപ്പിൽ പരിശോധിക്കാം.
+Saved answers available for review|സൂക്ഷിച്ച ഉത്തരങ്ങൾ പരിശോധിക്കാം
+Equal scores share a rank. Absent and unmarked entries are unranked.|തുല്യ മാർക്കിന് ഒരേ റാങ്ക്. ഹാജരാകാത്തവർക്കും മാർക്ക് നൽകാത്തവർക്കും റാങ്കില്ല.
 The subject teacher must approve publication.|വിഷയാധ്യാപകന്റെ അംഗീകാരത്തോടെ മാത്രമേ പ്രസിദ്ധീകരിക്കാനാവൂ.
 Students see this key after publication. Marks stay unchanged.|ഫലപ്രഖ്യാപനത്തിനു ശേഷം വിദ്യാർഥികൾക്ക് ഉത്തരസൂചിക കാണാം. മാർക്കിൽ മാറ്റമില്ല.
 Check every answer and hint. Order determines the daily units.|ഓരോ ഉത്തരവും സൂചനയും പരിശോധിക്കുക. ക്രമമനുസരിച്ചാണ് ദിവസത്തെ യൂണിറ്റുകൾ വരുന്നത്.

@@ -343,48 +343,204 @@ console.log(
 const evening = Date.parse("2026-12-22T20:00:00+05:30");
 now = evening - 31 * 60000;
 for (const [id, role] of [
-  ["admin", "Admin"], ["other", "Teacher"], ["one", "Student"], ["two", "Student"]
-]) await api(id, "login", { id, role, password });
-const eveningSeries = (await api("admin", "series", { name: "Evening test" })).series.find(x => x.seriesName === "Evening test").uid;
-const maths = (await api("other", "paper", {
-  series: eveningSeries, subject: "Maths", q: ["Hidden question"],
-  extras: [{image, answer:"Hidden key"}]
-})).papers.find(x => x.sid === eveningSeries);
-const windowFor = opens => ({paper: maths.uid, opens, closes: opens + 1800000});
-await api("other","schedule",windowFor(evening));
-await api("other","individual",{...windowFor(evening+3600000),id:"two"});
+  ["admin", "Admin"],
+  ["other", "Teacher"],
+  ["one", "Student"],
+  ["two", "Student"],
+])
+  await api(id, "login", { id, role, password });
+const eveningSeries = (
+  await api("admin", "series", { name: "Evening test" })
+).series.find((x) => x.seriesName === "Evening test").uid;
+const maths = (
+  await api("other", "paper", {
+    series: eveningSeries,
+    subject: "Maths",
+    q: ["Hidden question"],
+    extras: [{ image, answer: "Hidden key" }],
+  })
+).papers.find((x) => x.sid === eveningSeries);
+const windowFor = (opens) => ({
+  paper: maths.uid,
+  opens,
+  closes: opens + 1800000,
+});
+await api("other", "schedule", windowFor(evening));
+await api("other", "individual", {
+  ...windowFor(evening + 3600000),
+  id: "two",
+});
 now = evening - 1800001;
-assert.deepEqual((await api("one","load")).upcoming, []);
+assert.deepEqual((await api("one", "load")).upcoming, []);
 now++;
-const preview = await api("one","load");
-assert.deepEqual(preview.upcoming,[{subject:"Maths",opens:evening}]);
+const preview = await api("one", "load");
+assert.deepEqual(preview.upcoming, [{ subject: "Maths", opens: evening }]);
 assert(!JSON.stringify(preview).includes("Hidden"));
 assert(!JSON.stringify(preview).includes(maths.uid));
 assert(!JSON.stringify(preview).includes(maths.images[0]));
-assert.deepEqual((await api("two","load")).upcoming, []);
-assert.equal((await api("admin","load")).upcoming, undefined);
+assert.deepEqual((await api("two", "load")).upcoming, []);
+assert.equal((await api("admin", "load")).upcoming, undefined);
 now = evening - 1;
-await api("one","start",{paper:maths.uid},true);
-await api("one","diagram",{paper:maths.uid,image:maths.images[0],index:0},true);
+await api("one", "start", { paper: maths.uid }, true);
+await api(
+  "one",
+  "diagram",
+  { paper: maths.uid, image: maths.images[0], index: 0 },
+  true,
+);
 now++;
-const unlocked = await api("one","load");
-assert.deepEqual(unlocked.upcoming,[]);
-assert.equal(unlocked.papers.find(x=>x.uid===maths.uid).status,"Open");
-assert(!unlocked.rows.some(x=>x.paper===maths.uid));
-await api("two","start",{paper:maths.uid},true);
-now+=15000;
-const entered = await api("one","start",{paper:maths.uid});
-assert.equal(entered.rows.find(x=>x.paper===maths.uid).until,now+1800000);
-assert.deepEqual(entered.papers.find(x=>x.uid===maths.uid).q,["Hidden question"]);
-now=evening+1800000;
-assert.deepEqual((await api("two","load")).upcoming,[{subject:"Maths",opens:evening+3600000}]);
-console.log("IST countdown, early access lock, delayed entry and individual times passed");
+const unlocked = await api("one", "load");
+assert.deepEqual(unlocked.upcoming, []);
+assert.equal(unlocked.papers.find((x) => x.uid === maths.uid).status, "Open");
+assert(!unlocked.rows.some((x) => x.paper === maths.uid));
+await api("two", "start", { paper: maths.uid }, true);
+now += 15000;
+const entered = await api("one", "start", { paper: maths.uid });
+assert.equal(
+  entered.rows.find((x) => x.paper === maths.uid).until,
+  now + 1800000,
+);
+assert.deepEqual(entered.papers.find((x) => x.uid === maths.uid).q, [
+  "Hidden question",
+]);
+now = evening + 1800000;
+assert.deepEqual((await api("two", "load")).upcoming, [
+  { subject: "Maths", opens: evening + 3600000 },
+]);
+console.log(
+  "IST countdown, early access lock, delayed entry and individual times passed",
+);
 const today = { uid: "today", sid: "older", status: "Open", opens: evening };
-const last = { uid: "last", sid: "latest", status: "Published", opens: evening - 86400000 };
-const waitingPaper = { uid: "pending", status: "Closed", opens: evening - 7200000 };
-const assigned = { uid: "later", status: "Scheduled", opens: evening + 3600000 };
+const last = {
+  uid: "last",
+  sid: "latest",
+  status: "Published",
+  opens: evening - 86400000,
+};
+const waitingPaper = {
+  uid: "pending",
+  status: "Closed",
+  opens: evening - 7200000,
+};
+const assigned = {
+  uid: "later",
+  status: "Scheduled",
+  opens: evening + 3600000,
+};
 const viewTabs = studentPapers([last, waitingPaper, assigned, today], evening);
 assert.deepEqual(viewTabs.current, [today, waitingPaper]);
 assert.deepEqual(viewTabs.previous, [last]);
-assert.deepEqual(studentPapers([waitingPaper], evening + 4 * 3600000).previous, [waitingPaper]);
+assert.deepEqual(
+  studentPapers([waitingPaper], evening + 4 * 3600000).previous,
+  [waitingPaper],
+);
 console.log("Student tabs across series and IST midnight passed");
+
+// The entry window closes before the student's own clock. Neither polling
+// nor the number of devices may add extra time twice.
+for (const [id, role] of [
+  ["teacher", "Teacher"],
+  ["admin", "Admin"],
+  ["other", "Teacher"],
+  ["one", "Student"],
+  ["two", "Student"],
+  ["three", "Student"],
+  ["four", "Student"],
+])
+  await api(id, "login", { role, id, password });
+const graceSeries = (
+  await api("admin", "series", { name: "Extra time" })
+).series.find((x) => x.seriesName === "Extra time").uid;
+const exam = (
+  await api("teacher", "paper", {
+    series: graceSeries,
+    subject: "EVS",
+    q: ["First", "Second"],
+  })
+).papers.find((x) => x.sid === graceSeries).uid;
+const test = { paper: exam };
+const attemptFor = (data, id) =>
+  data.rows.find((x) => x.paper === exam && x.id === id);
+await api("teacher", "Open", test);
+const began = now;
+for (const who of ["one", "two", "three"]) {
+  await api(who, "start", test);
+  await api(who, "draft", { ...test, answers: ["a", ""], quick: true });
+}
+await api("teacher", "Closed", test);
+const beforeDraft = await api("teacher", "load");
+await api("one", "draft", { ...test, answers: ["edit", ""], quick: true });
+assert.deepEqual(await api("teacher", "load"), beforeDraft);
+now = began + 1799999;
+await api("one", "askTime", test, true);
+now++;
+const extended = await api("one", "load");
+assert.equal(extended.papers.find((p) => p.uid === exam).status, "Open");
+assert.equal(attemptFor(extended, "one").until, began + 2400000);
+assert.equal((await api("one", "clock", test)).until, began + 2400000);
+await api("teacher", "Published", test, true);
+await api("one", "askTime", test);
+await api("other", "grantTime", { ...test, id: "one" }, true);
+await api("teacher", "grantTime", { ...test, id: "one" });
+await api("teacher", "grantTime", { ...test, id: "one" }, true);
+await api("one", "askTime", test, true);
+await api("three", "askTime", test);
+await api("admin", "grantTime", { ...test, id: "three" });
+for (const who of ["one", "three"])
+  assert.equal((await api(who, "clock", test)).until, began + 3000000);
+await api("three", "draft", { ...test, answers: ["a", "b"], quick: true });
+assert.equal((await api("three", "clock", test)).until, began + 3000000);
+now = began + 2400000;
+const atForty = await api("teacher", "load");
+const partial = attemptFor(atForty, "two");
+assert.equal(
+  attendance({ status: "Closed" }, partial, "two", now),
+  "Incomplete",
+);
+assert.equal(
+  attendance({ status: "Closed" }, undefined, "four", now),
+  "Absent",
+);
+assert.deepEqual(partial.answers, ["a", ""]);
+assert.equal(partial.sent, now);
+await api("two", "draft", { ...test, answers: ["x", "y"] }, true);
+await api("teacher", "mark", { ...test, id: "two", m: [true, true] });
+await api("one", "draft", { ...test, answers: ["final", ""], quick: true });
+now = began + 3000000;
+const atFifty = await api("admin", "load");
+assert.equal(attemptFor(atFifty, "three").incomplete, false);
+assert.deepEqual(attemptFor(atFifty, "one").answers, ["final", ""]);
+await api("teacher", "Published", test, true);
+for (const id of ["one", "three"])
+  await api("teacher", "mark", { ...test, id, m: [true, true] });
+await api("teacher", "Published", test);
+assert.deepEqual(attemptFor(await api("two", "load"), "two").m, [true, false]);
+assert.equal(
+  (await api("one", "load")).papers.find((p) => p.uid === exam).avg,
+  4 / 3,
+);
+// Simulate an incomplete attempt excluded by the previous version.
+store
+  .prepare("INSERT INTO records(k,v) VALUES(?,?)")
+  .run(
+    "a:" + exam + ":four",
+    JSON.stringify({
+      ...test,
+      id: "four",
+      started: began,
+      until: began + 1800000,
+      sent: 0,
+      answers: ["saved", ""],
+    }),
+  );
+const correction = { ...test, id: "four", m: [true, false] };
+assert.equal(attemptFor(await api("teacher", "load"), "four").incomplete, true);
+await api("teacher", "mark", correction, true);
+await api("teacher", "mark", { ...correction, confirmPublished: true });
+assert.deepEqual(attemptFor(await api("four", "load"), "four").m, [
+  true,
+  false,
+]);
+console.log(
+  "Stable staff polls, automatic extension, approvals, incomplete grading and historical review passed",
+);

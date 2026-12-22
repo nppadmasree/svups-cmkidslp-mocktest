@@ -1,5 +1,5 @@
 import { practice } from "./practice.js";
-import { complete, score, rankOf, attendance } from "../answers.js";
+import { answered, complete, score, rankOf, attendance } from "../answers.js";
 const subs = ["Malayalam", "EVS", "GK", "English", "Maths"];
 const check = (x, m = "Access denied") => {
   if (!x) throw Error(m);
@@ -352,11 +352,25 @@ export async function handle(req, db, allowSetup = false, ai) {
     const finish = (x) => {
       const paper = effective(all["p:" + x.paper]);
       if (x.sent || x.absent || x.restart || !paper) return x;
-      const stop = x.until || paper.closedAt || paper.closes || Infinity;
+      // Derive deadlines from the attempt, even when no device was online
+      // at minute 30. Carry the extension into every later answer write.
+      let stop = x.until || paper.closedAt || paper.closes || Infinity;
       if (stop > now) return x;
-      if (!complete(x.answers, paper.q.length) && !x.m)
+      const partial = !complete(x.answers, paper.q.length) && !x.m;
+      if (
+        partial &&
+        x.started &&
+        !x.autoExtra &&
+        paper.status !== "Published"
+      ) {
+        stop += plusTen;
+        x = { ...x, until: stop, autoExtra: true };
+        if (stop > now) return x;
+      }
+      // Older published results need explicit grading before changing totals.
+      if (partial && paper.status === "Published")
         return { ...x, incomplete: true, sent: 0 };
-      return { ...x, sent: stop, automatic: true };
+      return { ...x, sent: stop, automatic: true, incomplete: partial };
     };
     const sid = b.series,
       sk = "s:" + sid,
@@ -502,7 +516,10 @@ export async function handle(req, db, allowSetup = false, ai) {
           b.status === p.status,
         "Data changed. Refresh and try again.",
       );
-      check(state !== "Submitted", "Online submissions are locked.");
+      check(
+        state !== "Submitted" && !(x?.incomplete && x.m),
+        "Online submissions are locked.",
+      );
       const record = {
         paper: p.uid,
         id,
@@ -580,7 +597,7 @@ export async function handle(req, db, allowSetup = false, ai) {
           (requesting ? student : teach(p.subject)),
       );
       const k = attemptKey(p, requesting ? u.id : id),
-        x = all[k];
+        x = all[k] && finish(all[k]);
       if (a === "clock" && x?.restart)
         return reply({ reset: true, done: true, now });
       check(x?.started);
@@ -593,6 +610,7 @@ export async function handle(req, db, allowSetup = false, ai) {
         });
       check(inProgress(x), "The timer has ended.");
       if (requesting) {
+        check(x.autoExtra, "The first 10 minutes are automatic.");
         check(!x.extra, "An extension has already been requested.");
         await save(k, { ...x, extra: "pending", askedAt: now }, [pk, own]);
       } else {
@@ -811,12 +829,11 @@ export async function handle(req, db, allowSetup = false, ai) {
         student && eligible(p) && p.status !== "Published",
         "This paper is closed.",
       );
-      let k = "a:" + p.uid + ":" + u.id;
+      const k = attemptKey(p, u.id),
+        active = all[k] && finish(all[k]);
       check(
-        all[k]?.started &&
-          (!all[k].restarted || b.started === all[k].started) &&
-          !finish(all[k]).sent &&
-          !finish(all[k]).incomplete,
+        inProgress(active) &&
+          (!active.restarted || b.started === active.started),
         "Time is up or the test has already been submitted.",
       );
       check(
@@ -832,7 +849,7 @@ export async function handle(req, db, allowSetup = false, ai) {
         );
       await save(
         k,
-        { ...all[k], answers: b.answers, sent: a === "submit" ? now : 0 },
+        { ...active, answers: b.answers, sent: a === "submit" ? now : 0 },
         [pk, own],
       );
       if (a === "draft" && b.quick) return reply({ saved: true, now });
@@ -840,17 +857,27 @@ export async function handle(req, db, allowSetup = false, ai) {
     if (a === "mark") {
       let k = "a:" + b.paper + ":" + id,
         x = all[k] && finish(all[k]);
+      const correction =
+        p?.status === "Published" &&
+        x?.incomplete &&
+        !x.sent &&
+        b.confirmPublished === true;
       check(
-        x?.sent &&
+        (x?.sent || correction) &&
           !x.offline &&
           teach(p.subject) &&
-          ["Scheduled", "Open", "Closed"].includes(p.status),
+          (correction || ["Scheduled", "Open", "Closed"].includes(p.status)),
       );
       check(
         b.m?.length === p.q.length &&
           b.m.every((y) => y === null || typeof y === "boolean"),
       );
-      await save(k, { ...x, m: b.m }, [pk]);
+      const m = b.m.map((mark, i) => (answered(x.answers[i]) ? mark : false));
+      check(
+        !correction || m.every((v) => typeof v === "boolean"),
+        "Finish marking all submissions first.",
+      );
+      await save(k, { ...x, m, sent: x.sent || x.until || now }, [pk]);
     }
     const series = Object.values(all)
       .filter((x) => x.seriesName)
@@ -861,10 +888,12 @@ export async function handle(req, db, allowSetup = false, ai) {
     if (student) {
       for (const paper of Object.values(all)) {
         if (
-          !paper.status || paper.archivedAt ||
+          !paper.status ||
+          paper.archivedAt ||
           !paper.roster?.includes(u.id) ||
           ["Draft", "Published"].includes(paper.status)
-        ) continue;
+        )
+          continue;
         const attempt = all[attemptKey(paper, u.id)];
         if (attempt && !attempt.restart) continue;
         const slot = slotFor(paper, u.id);
@@ -881,7 +910,8 @@ export async function handle(req, db, allowSetup = false, ai) {
       .filter((x) => (student ? eligible(x) : teach(x.subject)))
       .map((x) => {
         if (!student) return { ...x, canEdit: editable(all["p:" + x.uid]) };
-        const ownAttempt = all[attemptKey(x, u.id)],
+        const rawAttempt = all[attemptKey(x, u.id)],
+          ownAttempt = rawAttempt && finish(rawAttempt),
           window = slotFor(x, u.id);
         if (!ownAttempt && (window?.opens ?? x.opens) > now) return null;
         const status =
@@ -928,7 +958,13 @@ export async function handle(req, db, allowSetup = false, ai) {
                 : undefined,
             m: all["p:" + x.paper].status === "Published" ? x.m : null,
           }))
-      : rows;
+      : rows.map((x) => {
+          // Autosaves change the draft revision constantly. Only report changes
+          // to the timer or attendance until the paper is ready for marking.
+          if (!inProgress(x)) return x;
+          const { answers, revision, ...status } = x;
+          return status;
+        });
     if (student)
       for (const y of papers.filter((x) => x.status === "Published")) {
         const group = rows.filter((x) => x.sent && x.paper === y.uid);

@@ -22,6 +22,7 @@ export function rankOf(group, own) {
 }
 export function attendance(p, x, id, now) {
   if (x?.offline) return "Attended offline";
+  if (x?.incomplete) return "Incomplete";
   if (x?.sent) return "Submitted";
   if (x?.absent) return "Absent";
   if (x?.started && !x.incomplete && x.until > now) return "Writing";

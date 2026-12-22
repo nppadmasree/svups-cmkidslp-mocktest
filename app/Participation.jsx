@@ -62,7 +62,7 @@ function Controls({ p, x, id, name, state, run }) {
     <div className="studentControls">
       {x?.incomplete && (
         <p>
-          {t("Incomplete")} · {t("No submission")}
+          {t("Incomplete")} · {t("Saved answers available for review")}
         </p>
       )}
       {x?.restart && (
@@ -144,6 +144,7 @@ export function Participation({ p, rows, now, run, name, title, people }) {
   const categories = [
     "Writing",
     "Submitted",
+    "Incomplete",
     "Not yet started",
     "Attended offline",
     "Absent",
@@ -181,7 +182,7 @@ export function Participation({ p, rows, now, run, name, title, people }) {
       {closed && (
         <small>
           {t(
-            "No submission counts as absent after time expires. Select a name to record an offline score.",
+            "Students who never started are absent. Review incomplete attempts under Manage paper.",
           )}
         </small>
       )}
@@ -199,7 +200,15 @@ export function Participation({ p, rows, now, run, name, title, people }) {
                   ? t("Time left") +
                     " · " +
                     Math.ceil((x.until - now) / 60000) +
-                    " min"
+                    " min · " +
+                    timeIST(x.until) +
+                    " IST" +
+                    (x.autoExtra
+                      ? " · " + t("Automatic 10 minutes added")
+                      : "") +
+                    (x.extra === "approved"
+                      ? " · " + t("10 minutes added")
+                      : "")
                   : x?.offline
                     ? score(x) + " / " + p.q.length
                     : x?.incomplete
@@ -214,6 +223,7 @@ export function Participation({ p, rows, now, run, name, title, people }) {
               );
               if (
                 state === "Submitted" ||
+                (x?.incomplete && x.m) ||
                 people.find((y) => y.id === id)?.removed ||
                 (!closed && !x?.started && !x?.restart)
               )

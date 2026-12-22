@@ -760,7 +760,7 @@ button:disabled {
 }
 .counts {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 9px;
   margin: 16px 0;
 }
@@ -863,9 +863,6 @@ button:disabled {
 @media (max-width: 650px) {
   .counts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .counts button:last-child {
-    grid-column: 1/-1;
   }
   .studentControls .line > * {
     width: 100%;
@@ -1140,3 +1137,19 @@ button:disabled {
   color: white;
   box-shadow: 0 2px 5px #12364a20;
 }
+.live-panel > summary {
+  cursor: pointer;
+  padding: 14px 18px;
+  background: var(--light);
+  color: #065e53;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.time-note, .counts button:nth-child(3) {
+  color: #734500;
+  background: #fff4d6;
+  border: 1px solid #f2dfaa;
+  padding: 10px;
+  border-radius: 10px;
+}
+.submission-list small { display: block; color: #87510a; }

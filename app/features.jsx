@@ -24,8 +24,12 @@ export function Upcoming({ exams, serverNow, receivedAt, refresh }) {
     // Refresh exactly at the normal 19:30 IST preview boundary, including
     // when the student signed in earlier. A resumed tab rechecks the server.
     const day = 86400000;
-    const preview = Math.floor((serverNow + 19800000) / day) * day + 14 * 3600000;
-    const target = Math.min(next ?? Infinity, preview > serverNow ? preview : preview + day);
+    const preview =
+      Math.floor((serverNow + 19800000) / day) * day + 14 * 3600000;
+    const target = Math.min(
+      next ?? Infinity,
+      preview > serverNow ? preview : preview + day,
+    );
     const check = () => {
       if (!document.hidden) poll.current();
     };
@@ -39,19 +43,25 @@ export function Upcoming({ exams, serverNow, receivedAt, refresh }) {
       document.removeEventListener("visibilitychange", check);
     };
   }, [serverNow, next, receivedAt]);
-  return exams.map(({subject, opens}, i) => {
+  return exams.map(({ subject, opens }, i) => {
     const left = Math.max(0, Math.ceil((opens - now) / 1000));
     const digits = (n) => String(n).padStart(2, "0");
     return (
       <section className="exam-preview line" key={subject + opens + i}>
         <div>
-          <strong><CalendarClock size={19}/> {t("Upcoming exam")}</strong>
+          <strong>
+            <CalendarClock size={19} /> {t("Upcoming exam")}
+          </strong>
           <h2>{t(subject)}</h2>
-          <span>{t("Opens")} · {timeIST(opens)} IST</span>
+          <span>
+            {t("Opens")} · {timeIST(opens)} IST
+          </span>
         </div>
         <div className="exam-count">
           <small>{t(left ? "Starts in" : "Checking availability…")}</small>
-          <b role="timer">{digits(Math.floor(left / 60))}:{digits(left % 60)}</b>
+          <b role="timer">
+            {digits(Math.floor(left / 60))}:{digits(left % 60)}
+          </b>
         </div>
       </section>
     );
@@ -343,8 +353,17 @@ export function Requests({ rows, papers, run, name, title }) {
 }
 export function AskTime({ mine, run, remaining }) {
   const t = useT();
+  if (!mine.autoExtra && !mine.extra)
+    return (
+      <p className="time-note">
+        {t(
+          "If you have unanswered questions at 30 minutes, you get 10 more minutes automatically.",
+        )}
+      </p>
+    );
   return (
     <div className="line extra-time">
+      {mine.autoExtra && <b>{t("Automatic 10 minutes added")}</b>}
       {mine.extra ? (
         <b>
           {t(
