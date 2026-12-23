@@ -324,6 +324,9 @@ Create an account|പുതിയ അക്കൗണ്ട്
 Role|വിഭാഗം
 Teaching subject|പഠിപ്പിക്കുന്ന വിഷയം
 Full name|മുഴുവൻ പേര്
+Edit name|പേര് തിരുത്തുക
+Save name|പേര് സൂക്ഷിക്കുക
+Student name updated|വിദ്യാർഥിയുടെ പേര് തിരുത്തി
 Unique login ID|പ്രത്യേക ലോഗിൻ ഐഡി
 Create account|അക്കൗണ്ട് സൃഷ്ടിക്കുക
 Reset password ·|പാസ്‌വേഡ് മാറ്റുക ·

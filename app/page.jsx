@@ -146,6 +146,53 @@ function Form({ children, on }) {
     </form>
   );
 }
+function StudentName({ person, run }) {
+  const t = useT();
+  const [draft, setDraft] = useState(null);
+  if (!draft)
+    return (
+      <div className="student-name">
+        <span>{person.name}</span>
+        <button
+          className="link"
+          onClick={() => setDraft({ previous: person.name, name: person.name })}
+        >
+          {t("Edit name")}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      className="rename-student"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run("renameStudent", { id: person.id, ...draft }, "Student name updated", () => setDraft(null));
+      }}
+    >
+      <small>{t("Login ID")} · {person.id}</small>
+      <label>
+        {t("Full name")}
+        <input
+          autoFocus
+          required
+          maxLength={80}
+          value={draft.name}
+          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          onKeyDown={(e) => { if (e.key === "Escape") setDraft(null); }}
+        />
+      </label>
+      <div className="line">
+        <button disabled={!answered(draft.name) || draft.name.trim() === draft.previous}>
+          {t("Save name")}
+        </button>
+        <button type="button" className="soft" onClick={() => setDraft(null)}>
+          {t("Cancel")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function TeacherAccounts({ teachers, run, reset }) {
   const t = useT();
   const [editing, edit] = useState("");
@@ -2019,7 +2066,7 @@ export default function Home() {
                           a.name.localeCompare(b.name),
                       )
                       .map((x) => [
-                        x.name,
+                        <StudentName key={x.id} person={x} run={run} />,
                         x.id,
                         t(x.subject || x.role),
                         x.role === "Student" ? (
@@ -2092,7 +2139,7 @@ export default function Home() {
                       rows={students
                         .filter((x) => x.removed)
                         .map((x) => [
-                          x.name,
+                          <StudentName key={x.id} person={x} run={run} />,
                           x.id,
                           <button
                             className="soft"

@@ -544,3 +544,21 @@ assert.deepEqual(attemptFor(await api("four", "load"), "four").m, [
 console.log(
   "Stable staff polls, automatic extension, approvals, incomplete grading and historical review passed",
 );
+
+// Renaming changes the display name only, even with an active student session.
+const beforeRename = await api("one", "load");
+const rename = { id: "one", previous: beforeRename.user.name, name: "  അനു പി  " };
+for (const who of ["one", "teacher"])
+  await api(who, "renameStudent", rename, true);
+for (const name of ["   ", "x".repeat(81), "\u200b"])
+  await api("admin", "renameStudent", { ...rename, name }, true);
+await api("admin", "renameStudent", { id: "teacher", previous: "teacher", name: "New" }, true);
+await api("admin", "renameStudent", rename);
+await api("admin", "renameStudent", { ...rename, name: "Stale edit" }, true);
+const afterRename = await api("one", "load");
+assert.deepEqual(afterRename.user, { ...beforeRename.user, name: "അനു പി" });
+assert.deepEqual(afterRename.rows, beforeRename.rows);
+assert.deepEqual(afterRename.papers, beforeRename.papers);
+assert.equal((await api("teacher", "load")).people.find(x => x.id === "one").name, "അനു പി");
+await api("one", "login", { id: "one", password, role: "Student" });
+console.log("Admin rename, name validation, unchanged login and exam history passed");

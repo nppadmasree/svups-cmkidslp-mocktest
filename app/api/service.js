@@ -184,6 +184,12 @@ export async function handle(req, db, allowSetup = false, ai) {
       return reply(
         await practice({ db, u, b, now, ai, check, subs, users, save, all }),
       );
+    if (a === "renameStudent") {
+      check(admin && target?.role === "Student");
+      check(target.name === b.previous, "Data changed. Refresh and try again.");
+      check(answered(b.name) && b.name.trim().length <= 80, "Enter a name.");
+      await save(key, { ...target, name: b.name.trim() }, [own]);
+    }
     if (a === "editTeacher") {
       check(
         admin &&

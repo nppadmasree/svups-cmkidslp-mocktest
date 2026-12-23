@@ -1153,3 +1153,20 @@ button:disabled {
   border-radius: 10px;
 }
 .submission-list small { display: block; color: #87510a; }
+.student-name {
+  min-width: 145px;
+  overflow-wrap: anywhere;
+}
+.student-name .link {
+  padding: 5px 0;
+}
+form.rename-student {
+  display: grid;
+  width: min(260px, 67vw);
+  gap: 8px;
+  margin: 0;
+}
+.rename-student input {
+  width: 100%;
+  min-width: 0;
+}
