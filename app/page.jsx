@@ -2,7 +2,7 @@
 import { BookOpenCheck } from "lucide-react";
 import { Practice, Reminder } from "./Practice";
 import { Diagram, Attachment, Analysis } from "./Review";
-import { Participation, Tag, Highlights } from "./Participation";
+import { Participation, TeacherAttendance, Tag, Highlights } from "./Participation";
 import {
   answered,
   complete,
@@ -360,7 +360,8 @@ export default function Home() {
     document.documentElement.lang = ml ? "ml" : "en";
   }, [ml]);
   const { user: u, series = [], papers = [], people = [], rows = [] } = d;
-  const admin = u?.role === "Admin",
+  const teacher = u?.role === "Teacher",
+    admin = u?.role === "Admin",
     student = u?.role === "Student",
     subs = admin || student ? subjects : [u?.subject],
     students = people.filter((x) => x.role === "Student");
@@ -439,6 +440,7 @@ export default function Home() {
           { now: after, ...newData } = data;
         const crossed = (n) => before < n && n <= after;
         if (
+          (teacher && ["Papers", "Paper", "Attendance"].includes(page)) ||
           JSON.stringify(oldData) !== JSON.stringify(newData) ||
           rows.some(
             (r) =>
@@ -895,6 +897,15 @@ export default function Home() {
                 run={run}
               />
             )}
+            {teacher && ["Papers", "Paper", "Attendance"].includes(page) && (
+              <TeacherAttendance
+                key={"teacher-attendance:" + page}
+                {...{page, papers, rows, run, name, title, people}}
+                selectedPaper={p}
+                seriesId={active}
+                now={d.now}
+              />
+            )}
             {schedule && (
               <div
                 className="paper-tabs"
@@ -960,7 +971,7 @@ export default function Home() {
                     </Form>
                   </section>
                 )}
-                {!student &&
+                {admin &&
                   group
                     .filter(
                       (x) =>
@@ -1471,7 +1482,7 @@ export default function Home() {
                         {t(p.q.length ? "Edit draft" : "Add questions")}
                       </button>
                     )}
-                    {!!p.q.length && p.roster && (
+                    {admin && !!p.q.length && p.roster && (
                       <details
                         className="live-panel"
                         key={"attendance:" + p.uid}
@@ -1784,7 +1795,7 @@ export default function Home() {
                   })}
               </>
             )}
-            {page === "Attendance" && (
+            {admin && page === "Attendance" && (
               <>
                 <div className="line">
                   <h1>{t("Attendance")}</h1>

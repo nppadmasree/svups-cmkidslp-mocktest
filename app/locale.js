@@ -3,6 +3,7 @@ export const Locale = createContext((x) => x);
 export const useT = () => useContext(Locale);
 const words = Object.fromEntries(
   `Student|വിദ്യാർഥി
+Select exam|പരീക്ഷ തിരഞ്ഞെടുക്കുക
 Writing|എഴുതുന്നു
 If you have unanswered questions at 30 minutes, you get 10 more minutes automatically.|30 മിനിറ്റിൽ എല്ലാ ചോദ്യങ്ങൾക്കും ഉത്തരം നൽകിയില്ലെങ്കിൽ 10 മിനിറ്റ് കൂടി തനിയെ ലഭിക്കും.
 Automatic 10 minutes added|10 മിനിറ്റ് കൂടി തനിയെ ലഭിച്ചു

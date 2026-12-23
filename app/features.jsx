@@ -431,8 +431,22 @@ export function useExam({
   const remaining = live
     ? Math.max(0, Math.ceil((mine.until - clock) / 1000))
     : 0;
+  // Keep a single staff poller across data updates. Home guards against
+  // concurrent requests and discards responses from a previous page.
+  const poll = useRef(run);
+  useEffect(() => { poll.current = run; });
   useEffect(() => {
-    if (!d.user) return;
+    if (!d.user || student || !["Papers", "Paper", "Attendance", "Rank lists"].includes(page)) return;
+    const refresh = () => { if (!document.hidden) poll.current("poll"); };
+    const interval = setInterval(refresh, d.user.role === "Teacher" ? 5000 : 8000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [d.user?.id, d.user?.role, student, page]);
+  useEffect(() => {
+    if (!student) return;
     let retry = 0,
       lastPoll = Date.now(),
       stopped = false,
@@ -465,11 +479,7 @@ export function useExam({
             .finally(() => {
               checking = false;
             });
-        } else if (
-          page === "Papers" ||
-          (!student && ["Paper", "Attendance", "Rank lists"].includes(page))
-        )
-          run("poll");
+        } else if (page === "Papers") run("poll");
       }
       if (
         student &&

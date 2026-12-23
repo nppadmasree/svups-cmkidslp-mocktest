@@ -130,6 +130,52 @@ function Controls({ p, x, id, name, state, run }) {
     </div>
   );
 }
+// There is exactly one teacher attendance slot. Only the picker lists
+// exams. Polls replace the data for the selected paper in place.
+export function TeacherAttendance({page, papers, selectedPaper, seriesId, ...props}) {
+  const t = useT();
+  const [choice, select] = useState("");
+  const {rows, now, title} = props;
+  const writing = new Set(rows.filter(x => x.started && !x.sent &&
+    !x.incomplete && x.until > now).map(x => x.paper));
+  const live = p => p.status === "Open" || writing.has(p.uid) ||
+    rows.some(x => x.paper === p.uid && x.restart?.closes > now);
+  const options = [...new Map(papers.filter(p => p.roster && p.q.length)
+    .map(p => [p.uid, p])).values()];
+  const order = p => writing.has(p.uid) ? 0 : live(p) ? 1 :
+    p.status === "Scheduled" ? 3 : 2;
+  options.sort((a,b) => order(a) - order(b) || (b.opens || 0) - (a.opens || 0));
+  const p = page === "Paper" ? options.find(x => x.uid === selectedPaper?.uid)
+    : page === "Papers" ? options.find(x => x.sid === seriesId && live(x))
+    : options.find(x => x.uid === choice) || options[0];
+  if (!p) return page === "Attendance" ? <section>{t("No records yet.")}</section> : null;
+
+  const panel = <Participation key={p.uid} p={p} {...props} />;
+  if (page === "Paper") return (
+    <details className="live-panel">
+      <summary>{t("Attendance")} · {t("Writing")} {rows.filter(x =>
+        x.paper === p.uid && attendance(p,x,x.id,now) === "Writing").length}</summary>
+      {panel}
+    </details>
+  );
+  return (
+    <div className="teacher-attendance">
+      {page === "Attendance" && (
+        <div className="line">
+          <h1>{t("Attendance")}</h1>
+          <select aria-label={t("Select exam")} value={p.uid}
+            onChange={e => select(e.target.value)}>
+            {options.map(x => <option value={x.uid} key={x.uid}>
+              {title(x)} · {t(x.status)}
+            </option>)}
+          </select>
+        </div>
+      )}
+      {panel}
+    </div>
+  );
+}
+
 export function Participation({ p, rows, now, run, name, title, people }) {
   const t = useT();
   const [filter, choose] = useState("");
