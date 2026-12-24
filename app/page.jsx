@@ -805,6 +805,11 @@ export default function Home() {
           </button>
         )}
       </header>
+      {u && (
+        <div className="portal-name" lang="en">
+          CM KIDS SCHOLARSHIP LP LEARNING PORTAL <span>by SVUPS</span>
+        </div>
+      )}
       {help && (
         <div className="shade" onClick={() => H(false)}>
           <section role="dialog" onClick={(e) => e.stopPropagation()}>

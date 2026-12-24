@@ -49,6 +49,28 @@ header {
   font-weight: 750;
   letter-spacing: -0.45px;
 }
+.portal-name {
+  background: linear-gradient(110deg, #12364a, #05675c);
+  color: white;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: clamp(15px, 2vw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
+  line-height: 1.4;
+}
+.portal-name span {
+  white-space: nowrap;
+  color: #bff5de;
+  font-size: 0.86em;
+  letter-spacing: normal;
+}
+@media print {
+  .portal-name {
+    display: none;
+  }
+}
 .school-logo {
   display: block;
   flex: none;
