@@ -286,16 +286,10 @@ export function Participation({ p, rows, now, run, name, title, people }) {
     </section>
   );
 }
-export function Highlights({ papers, rows, title }) {
+export function Highlights({ review, title }) {
   const t = useT();
-  const results = papers
-    .filter((p) => p.status === "Published" && p.rank)
-    .map((p) => ({ p, n: score(rows.find((x) => x.paper === p.uid)) }))
-    .sort((a, b) => b.p.published - a.p.published);
-  if (!results.length) return null;
-  const best = results.reduce((a, b) =>
-    a.n / a.p.q.length >= b.n / b.p.q.length ? a : b,
-  );
+  const { results, best } = review;
+  if (!best) return null;
   const wins = results.filter((r) => r.p.rank <= 5);
   return (
     <section className="highlights">

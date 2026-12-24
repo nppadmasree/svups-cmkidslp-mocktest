@@ -1,5 +1,6 @@
 "use client";
-import { BookOpenCheck } from "lucide-react";
+import { ResultSummary, MistakeBook } from "./StudentReview";
+import { BookOpenCheck, NotebookPen } from "lucide-react";
 import { Practice, Reminder } from "./Practice";
 import { Diagram, Attachment, Analysis } from "./Review";
 import { Participation, TeacherAttendance, Tag, Highlights } from "./Participation";
@@ -10,6 +11,7 @@ import {
   graded,
   attendance,
   studentPapers,
+  studentReview,
 } from "./answers.js";
 import {
   Upcoming,
@@ -699,6 +701,7 @@ export default function Home() {
   const nav = [
     ["Papers", ClipboardList],
     ["Progress", ChartColumn],
+    ...(student ? [["My Mistake Book", NotebookPen]] : []),
     ["Practice", BookOpenCheck],
     ...(student
       ? []
@@ -712,6 +715,8 @@ export default function Home() {
   const show = page === "Paper" || page === "Editor" ? "Papers" : page;
   const schedule =
     student && page === "Papers" ? studentPapers(papers, d.now) : null;
+  const review = student && ["Papers", "Progress", "My Mistake Book"].includes(page)
+    ? studentReview(papers, rows, u.id) : null;
   const visiblePapers = schedule?.[history ? "previous" : "current"] || [];
   const ready =
     group.length === 5 && group.every((y) => y.status === "Published");
@@ -953,6 +958,12 @@ export default function Home() {
                 now={d.now}
               />
             )}
+            {schedule && !history && (
+              <h1 className="student-welcome">{t("Welcome,")} {u.name}!</h1>
+            )}
+            {student && page === "My Mistake Book" && (
+              <MistakeBook {...{ review, title, subjects }} />
+            )}
             {schedule && (
               <div
                 className="paper-tabs"
@@ -985,7 +996,7 @@ export default function Home() {
               />
             )}
             {student && page === "Progress" && (
-              <Highlights {...{ papers, rows, title }} />
+              <Highlights {...{ review, title }} />
             )}
             {page === "Papers" && (
               <>
@@ -1172,9 +1183,14 @@ export default function Home() {
                     </section>
                   );
                 })}
-                {student && !history && <Reminder key={u.id} go={go} />}
+                {student && !history && (
+                  <>
+                    <ResultSummary {...{ review, title, open, go }} />
+                    <Reminder key={u.id} go={go} />
+                  </>
+                )}
                 {student && history && (
-                  <Highlights {...{ papers, rows, title }} />
+                  <Highlights {...{ review, title }} />
                 )}
               </>
             )}

@@ -4,6 +4,17 @@ export const useT = () => useContext(Locale);
 const words = Object.fromEntries(
   `Student|വിദ്യാർഥി
 Select exam|പരീക്ഷ തിരഞ്ഞെടുക്കുക
+Welcome,|സ്വാഗതം,
+My Mistake Book|എന്റെ തെറ്റുപുസ്തകം
+Latest result|ഏറ്റവും പുതിയ ഫലം
+Fantastic! You got every question right!|അഭിനന്ദനങ്ങൾ! എല്ലാ ഉത്തരവും ശരിയായി!
+Well done! Keep building on your best score.|മിടുക്ക്! അടുത്ത തവണ ഇതിലും മികച്ച മാർക്ക് നേടാം.
+Keep practising. Every question is a chance to learn.|പരിശീലനം തുടരൂ. ഓരോ ചോദ്യവും പഠിക്കാനുള്ള അവസരമാണ്.
+Review wrong and unanswered questions from published online exams.|ഫലം പ്രസിദ്ധീകരിച്ച ഓൺലൈൻ പരീക്ഷകളിൽ തെറ്റിയതും ഉത്തരം എഴുതാത്തതുമായ ചോദ്യങ്ങൾ വീണ്ടും പഠിക്കാം.
+No questions to review here yet.|ഇവിടെ ഇപ്പോൾ വീണ്ടും പഠിക്കാനുള്ള ചോദ്യങ്ങളില്ല.
+Your questions will appear after results are published.|ഫലം പ്രസിദ്ധീകരിച്ച ശേഷം ചോദ്യങ്ങൾ ഇവിടെ കാണാം.
+Your answer|നിങ്ങളുടെ ഉത്തരം
+Ask your teacher for the correct answer.|ശരിയുത്തരം അധ്യാപകനോട് ചോദിക്കൂ.
 Writing|എഴുതുന്നു
 If you have unanswered questions at 30 minutes, you get 10 more minutes automatically.|30 മിനിറ്റിൽ എല്ലാ ചോദ്യങ്ങൾക്കും ഉത്തരം നൽകിയില്ലെങ്കിൽ 10 മിനിറ്റ് കൂടി തനിയെ ലഭിക്കും.
 Automatic 10 minutes added|10 മിനിറ്റ് കൂടി തനിയെ ലഭിച്ചു

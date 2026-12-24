@@ -1170,3 +1170,60 @@ form.rename-student {
   width: 100%;
   min-width: 0;
 }
+.app .student-welcome {
+  font-size: clamp(21px, 4vw, 28px);
+  color: #075f56;
+  margin: 0 0 15px;
+  overflow-wrap: anywhere;
+}
+.result-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.result-summary section {
+  margin: 0;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.result-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.best-result {
+  background: linear-gradient(120deg, #fff8e3, #fffefa);
+  border-color: #ecd8a7;
+}
+.best-result h2, .best-result h2 svg { color: #905607; }
+.best-result p { margin: 6px 0 0; }
+.latest-result {
+  background: linear-gradient(120deg, #e7f8f4, #fbffff);
+  border-color: #b4e1d7;
+}
+.result-score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 8px 0;
+}
+.result-score span, .subject-picks b {
+  font-size: 15px;
+  border-radius: 16px;
+  background: white;
+  color: #06675c;
+  padding: 3px 10px;
+}
+.latest-result .link { margin-top: 8px; padding-left: 0; }
+.revision-link { grid-column: 1 / -1; }
+.subject-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.subject-picks button { padding: 10px 12px; }
+.subject-picks button[aria-pressed="false"] { background: #e3eef0; color: var(--ink); }
+.mistake-book section { overflow-wrap: anywhere; }
+.mistake-book small { color: #07685e; font-weight: 600; }
+.mistake-book .rightMark { margin-top: 10px; }
+.mistake-book .pre { margin: 6px 0; }

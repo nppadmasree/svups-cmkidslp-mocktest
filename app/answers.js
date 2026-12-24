@@ -49,3 +49,27 @@ export function studentPapers(papers, now) {
   previous.sort((a,b) => (b.opens || b.published || 0) - (a.opens || a.published || 0));
   return {current, previous};
 }
+
+// Only the signed-in student's published, graded attempts belong in revision.
+export function studentReview(papers, rows, id) {
+  const own = new Map(rows.filter(x => x.id === id && x.sent && graded(x))
+    .map(x => [x.paper, x]));
+  const results = papers
+    .filter(p => p.status === "Published" && p.q.length && own.has(p.uid))
+    .map(p => ({ p, n: score(own.get(p.uid)) }))
+    .sort((a,b) => b.p.published - a.p.published);
+  const mistakes = new Map();
+  let best;
+  for (const result of results) {
+    const {p,n} = result;
+    if (!best || n * best.p.q.length > best.n * p.q.length) best = result;
+    const row = own.get(p.uid);
+    if (row.offline || !Array.isArray(row.m)) continue;
+    p.q.forEach((_, i) => {
+      if (row.m[i] !== false) return;
+      if (!mistakes.has(p.subject)) mistakes.set(p.subject, []);
+      mistakes.get(p.subject).push({p, i, answer: row.answers?.[i]});
+    });
+  }
+  return { results, best, latest: results[0], mistakes };
+}
